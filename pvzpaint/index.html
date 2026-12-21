@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数字填色 · 植物大战僵尸</title>
+<style>
+  :root{
+    --bg:#f3f8f0;
+    --card:#ffffff;
+    --ink:#20301f;
+    --muted:#6b7a68;
+    --line:#e0e9dc;
+    --accent:#3f9d46;
+    --accent-d:#2b7a33;
+    --shadow:0 12px 32px rgba(38,80,34,.10);
+    --cell:clamp(15px, 3.5vw, 30px);
+  }
+  *{box-sizing:border-box}
+  html,body{max-width:100%;overflow-x:hidden}
+  body{
+    margin:0;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:radial-gradient(1100px 520px at 50% -12%,#dff0d8,transparent),var(--bg);
+    color:var(--ink);min-height:100vh;
+  }
+  .app{max-width:1080px;margin:0 auto;padding:26px 18px 60px}
+  header{text-align:center}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:1px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.7}
+  .tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0 22px}
+  .tab{
+    border:2px solid var(--line);background:var(--card);color:var(--muted);
+    padding:9px 18px;border-radius:999px;font-size:14px;cursor:pointer;
+    font-weight:600;transition:.2s;box-shadow:0 3px 10px rgba(40,80,35,.05);
+  }
+  .tab:hover{transform:translateY(-2px);border-color:#b9d9b4}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(63,157,70,.3)}
+  .tab.lock{opacity:.5;cursor:not-allowed}
+  .tab.lock:hover{transform:none;border-color:var(--line)}
+  .jump-row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  .level-btn{
+    background:var(--accent);color:#fff;border:none;
+    border-radius:999px;padding:11px 26px;font-size:15px;font-weight:800;cursor:pointer;
+    box-shadow:0 6px 16px rgba(63,157,70,.28);transition:.15s;
+  }
+  .level-btn:hover{background:var(--accent-d);transform:translateY(-2px)}
+  .jump-box{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);
+    border-radius:999px;padding:7px 12px 7px 16px;font-size:14px}
+  .jump-box label{font-weight:800;color:var(--accent-d);white-space:nowrap}
+  .jump-box select{border:none;background:transparent;font-size:14px;font-weight:700;color:var(--ink);
+    outline:none;cursor:pointer;max-width:170px;padding:2px}
+  .modal{position:fixed;inset:0;background:rgba(20,40,18,.45);display:none;justify-content:center;align-items:flex-start;z-index:50;padding:20px;overflow-y:auto}
+  .modal.show{display:flex}
+  .modal-box{background:#fff;border-radius:20px;padding:24px;max-width:680px;width:100%;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .modal-head h2{margin:0;font-size:22px}
+  .close{background:#eef4ea;border:none;border-radius:50%;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--muted)}
+  .level-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .level-card{border:2px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;cursor:pointer;background:#f9fbf8;transition:.15s}
+  .level-card:hover{transform:translateY(-3px);border-color:#b9d9b4}
+  .level-card.done{background:#eaf7e6;border-color:#8fd48a}
+  .lv-no{font-size:20px;font-weight:800;color:var(--accent)}
+  .lv-name{font-size:12px;font-weight:700;margin:3px 0}
+  .lv-star{font-size:12px;color:#f0a500;min-height:16px}
+  .lv-badge{font-size:10px;color:var(--muted)}
+  .modal-foot{display:flex;gap:10px;justify-content:center;margin-top:16px}
+  @media(max-width:640px){
+    .level-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .modal-box{padding:16px;width:calc(100% - 4px)}
+    .modal{padding:10px}
+  }
+  .layout{display:flex;gap:20px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .side{width:228px;padding:18px}
+  .side h2{font-size:15px;margin:0 0 4px}
+  .side .tip{font-size:12px;color:var(--muted);margin:0 0 14px;line-height:1.6}
+  .palette{display:flex;flex-direction:column;gap:8px}
+  .swatch{
+    display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;
+    border:2px solid transparent;cursor:pointer;transition:.15s;background:#f7faf6;
+  }
+  .swatch:hover{background:#eef6ec}
+  .swatch.on{border-color:var(--accent);background:#eaf6e8}
+  /* 该编号全部填完后变灰、不可选 */
+  .swatch.done,.swatch.done:hover,.swatch.done.on{
+    opacity:.45;cursor:not-allowed;background:#eceee9;border-color:transparent;filter:grayscale(.85);
+  }
+  .swatch.done .num::after{content:' ✓';color:var(--accent-d)}
+  .swatch .chip{width:30px;height:30px;border-radius:8px;flex:none;border:1px solid rgba(0,0,0,.12);
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .swatch .meta{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+  .swatch .num{font-size:13px;font-weight:800}
+  .swatch .nm{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btns{display:flex;gap:8px;margin-top:16px}
+  .btn{
+    flex:1;border:none;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:700;
+    cursor:pointer;transition:.15s;
+  }
+  .btn.ghost{background:#eef4ea;color:var(--accent-d)}
+  .btn.ghost:hover{background:#e2efe0}
+  .btn.solid{background:var(--accent);color:#fff}
+  .btn.solid:hover{background:var(--accent-d)}
+  .boardcard{padding:18px;position:relative}
+  .boardhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .plant-name{font-size:16px;font-weight:800}
+  .plant-name small{font-weight:500;color:var(--muted);font-size:12px;margin-left:6px}
+  .progress-txt{font-size:13px;color:var(--muted);font-weight:700}
+  .bar{height:9px;background:#eef3eb;border-radius:99px;overflow:hidden;margin:10px 0 16px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7bd66b,#3f9d46);border-radius:99px;transition:width .25s}
+  .board{
+    display:grid;grid-template-columns:repeat(20,var(--cell));gap:1px;
+    background:#e7ede4;padding:6px;border-radius:12px;width:max-content;max-width:100%;
+    touch-action:none;overflow:auto;
+  }
+  .cell{
+    width:var(--cell);height:var(--cell);
+    display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--cell) * .42);font-weight:700;color:#a9b5a5;
+    background:#fbfdfa;border-radius:3px;user-select:none;
+    transition:background .12s,transform .12s;
+  }
+  .cell.void{background:transparent;color:transparent}
+  .cell.filled{color:transparent;border:1px solid rgba(0,0,0,.07)}
+  .cell.shake{animation:shake .3s}
+  .cell.hint-cell{animation:pulse .9s ease-in-out 2}
+  .swatch.hint-pulse{animation:pulse .9s ease-in-out 2}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,170,0,0)}50%{box-shadow:0 0 0 5px rgba(255,170,0,.55)}}
+  .board.done .cell.filled{animation:bob 1.3s ease-in-out infinite;animation-delay:calc(var(--d) * 35ms)}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .hintline{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
+  .overlay{
+    position:absolute;inset:0;background:rgba(255,255,255,.9);backdrop-filter:blur(3px);
+    border-radius:18px;display:none;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:20px;z-index:5;
+  }
+  .overlay.show{display:flex;animation:fade .35s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .overlay .big{font-size:44px;margin-bottom:6px;animation:pop .5s}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .overlay .stars{font-size:26px;letter-spacing:6px;margin-bottom:4px;animation:pop .6s .1s backwards}
+  .overlay .praise{
+    font-size:19px;font-weight:800;margin:0 0 10px;
+    background:linear-gradient(90deg,#f59e0b,#ef4444,#f59e0b);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .overlay h3{font-size:24px;margin:0 0 6px}
+  .overlay p{color:var(--muted);font-size:14px;margin:0 0 18px;max-width:320px;line-height:1.6}
+  .overlay .btns{width:260px}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
+  .confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
+  .soundbar{position:fixed;right:18px;top:18px;display:flex;gap:8px;z-index:10;flex-wrap:wrap;justify-content:flex-end}
+  .sound{background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:8px 14px;font-size:12px;color:var(--muted);cursor:pointer;box-shadow:var(--shadow)}
+  .sound.fs-btn{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:800}
+  .sound.fs-btn:hover{background:var(--accent-d)}
+  /* ===== 全屏专注模式：一屏放下、无需滚动 ===== */
+  body.fs,body.fs html{height:100%;overflow:hidden}
+  body.fs .app{
+    height:calc(100vh - 44px);max-width:none;margin:0;
+    padding:10px 18px 12px;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  body.fs .soundbar{position:static;justify-content:center;margin:6px 0 0;flex-wrap:wrap}
+  body.fs header{flex:none}
+  body.fs h1{font-size:24px;margin:0 0 2px}
+  body.fs .sub{display:none}
+  body.fs .jump-row{margin-top:8px}
+  body.fs .tabs{display:none}
+  body.fs .layout{
+    flex:1;min-height:0;display:flex;gap:16px;
+    align-items:stretch;justify-content:center;flex-wrap:nowrap;margin-top:12px;
+  }
+  body.fs .side{
+    width:210px;flex:none;display:flex;flex-direction:column;padding:14px;
+  }
+  body.fs .side .tip{display:none}
+  body.fs .side h2{margin-bottom:10px}
+  body.fs .palette{flex:1;min-height:0;overflow-y:auto}
+  body.fs .btns{flex:none;margin-top:10px}
+  body.fs .boardcard{
+    display:flex;flex-direction:column;min-height:0;padding:12px 16px;
+  }
+  body.fs .boardhead{margin-bottom:6px;flex:none}
+  body.fs .bar{margin:6px 0 8px;flex:none}
+  body.fs .hintline{margin-top:8px;flex:none}
+  body.fs .board{overflow:visible}
+  /* 格子初始按视口高度估算进入全屏的第一帧，随后由 JS 精确计算 */
+  body.fs{--cell:clamp(12px,calc((100vh - 250px)/20),46px)}
+  .track-sel{background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:8px 12px;font-size:12px;color:var(--accent-d);font-weight:700;cursor:pointer;box-shadow:var(--shadow);max-width:190px}
+  .study-tip{
+    background:#eaf7e6;border:1px solid #bfe3b8;border-radius:12px;padding:10px 14px;
+    font-size:14px;font-weight:700;color:#2b7a33;line-height:1.6;max-width:330px;margin:4px 0 14px;
+  }
+  .final-msg{
+    display:none;background:linear-gradient(135deg,#fff5d6,#ffe6a8);border:2px solid #f0c04a;
+    border-radius:14px;padding:12px 15px;font-size:14px;font-weight:800;color:#8a5a00;
+    line-height:1.7;max-width:350px;margin:4px 0 14px;
+  }
+  @media(max-width:640px){
+    :root{--cell:clamp(13px,4.2vw,22px)}
+    .side{width:100%;order:2}
+    .boardcard{order:1;width:100%;overflow-x:auto}
+    .palette{display:grid;grid-template-columns:repeat(3,1fr)}
+    .swatch{padding:7px 5px;gap:6px}
+    .swatch .nm{display:none}
+    h1{font-size:24px}
+    .soundbar{position:static;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  }
+  /* 手机全屏：上下布局（题板在上、色板在下）+ 清爽顶部控制栏 */
+  @media(max-width:640px){
+    body.fs{display:flex;flex-direction:column;height:100dvh}
+    body.fs .app{height:auto;flex:1 1 auto;min-height:0;padding:2px 10px 8px}
+    /* 顶部第 1 行：音乐控制，紧凑居中一行 */
+    body.fs .soundbar{margin:3px 0 4px;gap:5px;justify-content:center}
+    body.fs .sound,body.fs .track-sel{padding:5px 8px;font-size:11px}
+    body.fs .track-sel{max-width:120px}
+    /* 大标题在卡片头已有植物名，全屏时隐藏省空间 */
+    body.fs h1{display:none}
+    /* 顶部第 2 行：选关下拉框显示，隐藏选关地图按钮 */
+    body.fs .jump-row{display:flex;gap:0;margin:0 0 5px;justify-content:center}
+    body.fs .jump-box{padding:5px 8px;font-size:12px;border-width:1px}
+    body.fs .jump-box label{font-size:12px}
+    body.fs .jump-box select{font-size:12px;max-width:150px}
+    body.fs .level-btn{display:none}
+    body.fs .layout{flex-direction:column;flex-wrap:nowrap;gap:8px;margin-top:0}
+    body.fs .boardcard{order:1;width:100%;flex:1 1 auto;min-height:0;padding:8px 10px;overflow:visible}
+    body.fs .side{order:2;width:100%;flex:none;padding:8px 10px;display:block}
+    body.fs .side h2{display:none}
+    body.fs .palette{display:flex;flex-direction:row;gap:5px;overflow-x:auto;flex-wrap:nowrap}
+    body.fs .swatch{flex:0 0 auto;padding:5px;gap:0;flex-direction:column}
+    body.fs .swatch .chip{width:32px;height:32px;font-size:14px}
+    body.fs .swatch .meta{display:none}
+    body.fs .btns{margin-top:6px}
+    body.fs .hintline{display:none}
+    body.fs .board{overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="soundbar">
+  <select class="track-sel" id="trackSelect" title="选择背景音乐曲目"></select>
+  <button class="sound" id="musicBtn" title="开关背景音乐">🎵 音乐：开</button>
+  <button class="sound" id="uploadBtn" title="载入你自己的音乐文件">🎧 导入音乐</button>
+  <button class="sound" id="soundBtn" title="开关音效">🔊 音效：开</button>
+  <button class="sound fs-btn" id="fsBtn" title="进入/退出全屏">⛶ 全屏</button>
+  <input type="file" id="musicFile" accept="audio/*" hidden>
+</div>
+<div class="app">
+  <header>
+    <h1>数字填色 · <span>植物大战僵尸</span></h1>
+    <div class="sub">选一个颜色编号，再点（或按住拖动）格子里相同的数字，填满就能看到植物啦！</div>
+    <div class="jump-row">
+      <div class="jump-box">
+        <label for="jumpSelect">🎯 任意选关：</label>
+        <select id="jumpSelect"></select>
+      </div>
+      <button class="level-btn" id="levelBtn">🗺️ 选关地图</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="layout">
+    <aside class="card side">
+      <h2>🎨 颜色表</h2>
+      <p class="tip">点击色块或按键盘数字 1~9 选色，再涂相同数字的格子。填错会抖一下哦。</p>
+      <div class="palette" id="palette"></div>
+      <div class="btns">
+        <button class="btn ghost" id="hintBtn">💡 提示</button>
+        <button class="btn ghost" id="resetBtn">↺ 重置</button>
+      </div>
+    </aside>
+
+    <main class="card boardcard">
+      <div class="boardhead">
+        <div class="plant-name" id="plantName"></div>
+        <div class="progress-txt" id="progressTxt">0 / 0</div>
+      </div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="board" id="board"></div>
+      <div class="hintline">小技巧：按住<span class="pointer-word">鼠标</span>拖动可以连续涂色</div>
+      <div class="overlay" id="overlay">
+        <div class="big">🏆</div>
+        <div class="stars">⭐ ⭐ ⭐</div>
+        <div class="praise" id="praise"></div>
+        <h3 id="doneTitle">完成！</h3>
+        <p id="doneDesc"></p>
+        <div class="study-tip" id="studyTip"></div>
+        <div class="final-msg" id="finalMsg"></div>
+        <div class="btns">
+          <button class="btn ghost" id="againBtn">再玩一次</button>
+          <button class="btn solid" id="nextBtn">下一株 →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="modal" id="levelModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>🗺️ 选择关卡</h2>
+      <button class="close" id="closeLevelBtn">✕</button>
+    </div>
+    <div class="level-grid" id="levelGrid"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="clearProgressBtn">清空进度</button>
+    </div>
+  </div>
+</div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ---------- 像素画生成工具 ---------- */
+function make(w,h){return Array.from({length:h},()=>Array(w).fill(0));}
+function rect(g,x0,y0,x1,y1,v){
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++) if(g[y]&&g[y][x]!==undefined) g[y][x]=v;
+}
+function ellipse(g,cx,cy,rx,ry,v){
+  for(let y=0;y<g.length;y++)for(let x=0;x<g[0].length;x++){
+    const dx=(x-cx)/rx, dy=(y-cy)/ry;
+    if(dx*dx+dy*dy<=1) g[y][x]=v;
+  }
+}
+
+/* ---------- 三株植物 ---------- */
+function artPeashooter(){
+  const g=make(20,20);
+  ellipse(g,5,17,2.6,1.5,1); ellipse(g,5,17,2.0,1.0,9);
+  ellipse(g,13,17,2.6,1.5,1); ellipse(g,13,17,2.0,1.0,9);
+  rect(g,7,13,10,19,1); rect(g,8,13,9,18,8);
+  ellipse(g,8,8,7,6.6,1);
+  ellipse(g,8,8,6,5.6,2);
+  ellipse(g,6,5,3,2,3);
+  ellipse(g,5,4,1.7,1,4);
+  rect(g,12,5,19,11,1);
+  rect(g,13,6,19,10,2);
+  rect(g,14,7,19,9,3);
+  ellipse(g,18,8,1.8,2.6,7);
+  ellipse(g,6,7,1.9,1.9,5); ellipse(g,10,7,1.9,1.9,5);
+  ellipse(g,7,7,1.0,1.1,6); ellipse(g,11,7,1.0,1.1,6);
+  return g;
+}
+function artSunflower(){
+  const g=make(20,20);
+  rect(g,9,16,11,19,8); rect(g,10,16,10,19,9);
+  ellipse(g,6,18,2.6,1.4,9); ellipse(g,6,18,1.6,0.8,8);
+  ellipse(g,14,18,2.6,1.4,9); ellipse(g,14,18,1.6,0.8,8);
+  const p=[[10,3,3,2],[10,15,3,2],[3,10,2,3],[16,10,2,3],[5,5,2.4,2],[14,5,2.4,2],[5,14,2.4,2],[14,14,2.4,2]];
+  p.forEach(a=>ellipse(g,a[0],a[1],a[2]+0.6,a[3]+0.6,1));
+  p.forEach(a=>ellipse(g,a[0],a[1],a[2],a[3],3));
+  p.forEach(a=>ellipse(g,a[0]-.5,a[1]-.5,a[2]*.45,a[3]*.45,4));
+  ellipse(g,10,10,5.4,5.4,2);
+  ellipse(g,10,10,4.6,4.6,5);
+  ellipse(g,8,9,1.3,1.5,6); ellipse(g,12,9,1.3,1.5,6);
+  ellipse(g,8.5,9,.8,.9,7); ellipse(g,12.5,9,.8,.9,7);
+  rect(g,9,12,11,12,7);
+  return g;
+}
+function artWallnut(){
+  const g=make(20,20);
+  ellipse(g,10,10,7.5,8.5,1);
+  ellipse(g,10,10,6.5,7.5,2);
+  ellipse(g,7,6,3,3,7);
+  ellipse(g,6,5,1.8,1.5,3);
+  ellipse(g,7,9,1.8,2,4); ellipse(g,13,9,1.8,2,4);
+  ellipse(g,8,9,1.0,1.1,5); ellipse(g,14,9,1.0,1.1,5);
+  rect(g,7,14,13,14,6);
+  rect(g,8,14,8,15,6); rect(g,12,14,12,15,6);
+  rect(g,9,14,9,14,4); rect(g,11,14,11,14,4);
+  return g;
+}
+function artCherryBomb(){
+  const g=make(20,20);
+  rect(g,6,2,7,7,7); rect(g,13,2,14,7,7);
+  ellipse(g,10,2,4,2,6);
+  ellipse(g,6,12,5.5,5.5,1); ellipse(g,6,12,4.6,4.6,2);
+  ellipse(g,14,12,5.5,5.5,1); ellipse(g,14,12,4.6,4.6,2);
+  ellipse(g,4,9,2,1.6,3); ellipse(g,12,9,2,1.6,3);
+  ellipse(g,5,11,1.5,1.6,4); ellipse(g,8,11,1.5,1.6,4);
+  ellipse(g,13,11,1.5,1.6,4); ellipse(g,16,11,1.5,1.6,4);
+  ellipse(g,5.5,11,.8,.9,5); ellipse(g,8.5,11,.8,.9,5);
+  ellipse(g,13.5,11,.8,.9,5); ellipse(g,16.5,11,.8,.9,5);
+  rect(g,4,15,7,15,8); rect(g,12,15,15,15,8);
+  return g;
+}
+function artCactus(){
+  const g=make(20,20);
+  ellipse(g,5,12,4,3,1); ellipse(g,5,12,3.2,2.2,2);
+  ellipse(g,15,10,4,3,1); ellipse(g,15,10,3.2,2.2,2);
+  rect(g,5,12,9,16,1); rect(g,6,12,9,15,2);
+  rect(g,11,10,15,14,1); rect(g,11,11,14,13,2);
+  rect(g,7,4,13,19,1); rect(g,8,4,12,19,2);
+  ellipse(g,10,4,3.2,3.2,1); ellipse(g,10,4,2.4,2.4,2);
+  ellipse(g,10,2,2.6,1.9,7); ellipse(g,10,2,1.8,1.2,5); ellipse(g,10,2,1,.6,6);
+  [[7,7],[13,7],[7,11],[13,11],[7,15],[13,15],[5,12],[15,10],[10,6],[10,9]].forEach(p=>rect(g,p[0],p[1],p[0],p[1],4));
+  return g;
+}
+function artPotatoMine(){
+  const g=make(20,20);
+  rect(g,9,1,10,5,7); ellipse(g,8,3,2,1.3,8); ellipse(g,12,3,2,1.3,8);
+  ellipse(g,10,12,8,6,1); ellipse(g,10,12,7,5,2);
+  ellipse(g,7,8,2.5,1.5,3);
+  ellipse(g,7,11,1.8,2,4); ellipse(g,13,11,1.8,2,4);
+  ellipse(g,8,11,1,1.1,5); ellipse(g,14,11,1,1.1,5);
+  rect(g,8,15,12,15,6); rect(g,9,15,9,16,6); rect(g,11,15,11,16,6);
+  return g;
+}
+function artChomper(){
+  const g=make(20,20);
+  rect(g,8,16,11,19,9);
+  ellipse(g,10,10,8,7,1); ellipse(g,10,10,7,6,2);
+  ellipse(g,10,12,5.5,4,1); ellipse(g,10,12,4.7,3.3,4);
+  ellipse(g,10,14,2.5,1.2,8);
+  rect(g,6,9,7,9,5); rect(g,9,8,10,8,5); rect(g,12,9,13,9,5);
+  ellipse(g,7,6,1.8,2,6); ellipse(g,13,6,1.8,2,6);
+  ellipse(g,8,6,1,1.1,7); ellipse(g,14,6,1,1.1,7);
+  ellipse(g,6,5,2,1.2,3);
+  return g;
+}
+
+/* ---------- 扩展植物：通用绘制助手 ---------- */
+function eyes2(g,l,r,y,ww,pp,rr){
+  ellipse(g,l,y,rr,rr,ww);ellipse(g,r,y,rr,rr,ww);
+  ellipse(g,l+.4,y,rr*.55,rr*.6,pp);ellipse(g,r+.4,y,rr*.55,rr*.6,pp);
+}
+function stemLeaf(g,x,y1,y2,stem,leaf){
+  rect(g,x,y1,x+2,y2,stem);
+  ellipse(g,x-1,y2-1,2.4,1.3,stem);ellipse(g,x-1,y2-1,1.8,.9,leaf);
+  ellipse(g,x+3,y2-2,2.4,1.3,stem);ellipse(g,x+3,y2-2,1.8,.9,leaf);
+}
+function poly(g,pts,v){
+  let minY=20,maxY=0;pts.forEach(p=>{minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);});
+  for(let y=Math.floor(minY);y<=Math.ceil(maxY);y++){
+    const xs=[];
+    for(let i=0;i<pts.length;i++){
+      const a=pts[i],b=pts[(i+1)%pts.length];
+      if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y)) xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]));
+    }
+    xs.sort((p,q)=>p-q);
+    for(let i=0;i+1<xs.length;i+=2) for(let x=Math.ceil(xs[i]);x<=Math.floor(xs[i+1]);x++)
+      if(g[y]&&g[y][x]!==undefined) g[y][x]=v;
+  }
+}
+function starPts(cx,cy,outer,inner){
+  const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?inner:outer;p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}return p;
+}
+/* 颜色表：始终返回 1~9 编号，避免绘制编号越界。每项为 hex 或 [hex,名称] */
+function pal(a){
+  const o=[null];
+  for(let i=0;i<9;i++){const v=a[i];o.push(v?{hex:Array.isArray(v)?v[0]:v,nm:Array.isArray(v)?v[1]:('色'+(i+1))}:{hex:'#cccccc',nm:'色'+(i+1)});}
+  return o;
+}
+
+function artRepeater(){const g=make(20,20);stemLeaf(g,8,13,19,8,9);
+  ellipse(g,8,8,7,6.6,1);ellipse(g,8,8,6,5.6,2);ellipse(g,6,5,3,2,3);ellipse(g,5,4,1.7,1,4);
+  rect(g,12,4,19,9,1);rect(g,13,5,19,8,2);rect(g,14,6,19,7,3);
+  rect(g,12,10,19,14,1);rect(g,13,11,19,13,2);rect(g,14,11,19,12,3);
+  ellipse(g,18,6,1.5,2,7);ellipse(g,18,12,1.5,2,7);eyes2(g,6,10,8,5,6,1.9);return g;}
+function artThreepeater(){const g=make(20,20);
+  [[5,7],[14,7],[9,14]].forEach((c,i)=>{
+    ellipse(g,c[0],c[1],5.2,5,1);ellipse(g,c[0],c[1],4.3,4.2,2);ellipse(g,c[0]-1,c[1]-1.5,2,1.3,3);
+    eyes2(g,c[0]-1.6,c[0]+1.6,c[1]+.5,5,6,1.2);
+  });
+  rect(g,13,5,19,9,1);rect(g,14,6,19,8,2);ellipse(g,18,7,1.5,2,7);
+  rect(g,9,17,11,19,8);return g;}
+function artGatling(){const g=make(20,20);stemLeaf(g,8,13,19,8,9);
+  ellipse(g,7,9,7,6.6,1);ellipse(g,7,9,6,5.6,2);ellipse(g,5,6,3,2,3);
+  for(let y=4;y<=13;y+=3){rect(g,12,y,19,y+2,1);rect(g,13,y+1,19,y+1,3);}
+  ellipse(g,18,9,2,3,7);eyes2(g,5,10,9,5,6,1.9);return g;}
+function artTorchwood(){const g=make(20,20);
+  rect(g,7,8,13,19,1);rect(g,8,8,12,19,2);rect(g,9,8,10,19,3);
+  ellipse(g,10,7,4,3,1);ellipse(g,10,6,3,2,4);
+  poly(g,[[10,1],[7,6],[9,6],[8,9],[12,5],[10,5],[12,2]],7);return g;}
+function artStarfruit(){const g=make(20,20);
+  poly(g,starPts(10,10,9,4),1);poly(g,starPts(10,10,7.6,3.4),2);poly(g,starPts(9,8,4,1.8),3);
+  eyes2(g,8,12,10,5,6,1.6);rect(g,9,13,12,13,7);return g;}
+function artPumpkin(){const g=make(20,20);stemLeaf(g,9,2,4,8,9);
+  ellipse(g,10,12,9,7,1);ellipse(g,10,12,8,6,2);
+  [6,10,14].forEach(x=>ellipse(g,x,12,2,6,3));
+  eyes2(g,7,13,11,5,6,1.8);poly(g,[[8,15],[10,17],[12,15]],7);return g;}
+function artSquash(){const g=make(20,20);
+  ellipse(g,10,12,9,6,1);ellipse(g,10,12,8,5,2);ellipse(g,8,9,3,1.6,3);
+  ellipse(g,7,11,2,2.2,5);ellipse(g,13,11,2,2.2,5);
+  ellipse(g,7.6,11,1.1,1.2,6);ellipse(g,13.6,11,1.1,1.2,6);
+  poly(g,[[7,15],[10,13],[13,15],[10,17]],7);return g;}
+function artSpikeweed(){const g=make(20,20);
+  rect(g,2,16,18,19,2);
+  for(let x=3;x<=17;x+=3) poly(g,[[x,17],[x+1.5,8],[x+3,17]],x%2?1:3);
+  return g;}
+function artSpikerock(){const g=make(20,20);
+  rect(g,2,16,18,19,1);rect(g,3,17,17,18,4);
+  for(let x=3;x<=17;x+=4) poly(g,[[x,17],[x+2,7],[x+4,17]],2);
+  return g;}
+function artCabbage(){const g=make(20,20);stemLeaf(g,9,15,19,8,9);
+  ellipse(g,10,9,8,7,1);ellipse(g,10,9,7,6,2);
+  ellipse(g,7,6,3,2,3);ellipse(g,13,7,2.5,2,4);ellipse(g,10,11,4,3,3);
+  eyes2(g,7,13,9,5,6,1.6);return g;}
+function artKernel(){const g=make(20,20);stemLeaf(g,9,14,19,8,9);
+  ellipse(g,10,9,5.5,8,1);ellipse(g,10,9,4.7,7.2,2);
+  for(let y=3;y<=15;y+=3) for(let x=7;x<=13;x+=3) ellipse(g,x,y,1,1,3);
+  eyes2(g,8,12,11,5,6,1.3);return g;}
+function artMelon(){const g=make(20,20);stemLeaf(g,9,15,19,8,9);
+  ellipse(g,10,10,8,7.5,1);ellipse(g,10,10,7,6.5,2);
+  [7,10,13].forEach(x=>ellipse(g,x,10,1.1,6,3));
+  ellipse(g,7,7,2.4,1.4,4);eyes2(g,8,12,10,5,6,1.5);return g;}
+function artWinterMelon(){const g=make(20,20);stemLeaf(g,9,15,19,8,9);
+  ellipse(g,10,10,8,7.5,1);ellipse(g,10,10,7,6.5,2);
+  [7,10,13].forEach(x=>ellipse(g,x,10,1.1,6,3));
+  ellipse(g,7,7,2.4,1.4,4);ellipse(g,13,12,2,1.2,9);eyes2(g,8,12,10,5,6,1.5);return g;}
+function shroomBase(g,cap,capDark,spot,stemc){
+  rect(g,8,12,11,18,stemc);ellipse(g,9.5,15,2.6,3,stemc);
+  ellipse(g,9.5,8,8,5.5,capDark);ellipse(g,9.5,7.5,7,4.7,cap);
+  if(spot){ellipse(g,6,5,1.6,1,spot);ellipse(g,12,6,1.3,.9,spot);}
+  eyes2(g,8,11,14,5,6,1.1);
+}
+function artMagnet(){const g=make(20,20);shroomBase(g,2,1,3,5);
+  poly(g,[[7,10],[7,7],[9,10],[9,7],[11,10],[11,7],[13,10],[13,7]],7);return g;}
+function artGloom(){const g=make(20,20);shroomBase(g,2,1,3,5);
+  ellipse(g,9.5,8,8,5.5,1);ellipse(g,9.5,8,6.5,4,2);
+  eyes2(g,7,12,8,5,6,1.4);return g;}
+function artIceShroom(){const g=make(20,20);shroomBase(g,2,1,4,5);
+  poly(g,starPts(10,5,3,1.4),9);return g;}
+function artDoomShroom(){const g=make(20,20);shroomBase(g,2,1,4,5);
+  ellipse(g,9.5,7,4,2.6,7);poly(g,[[7,4],[10,2],[13,4]],3);return g;}
+function artSunShroom(){const g=make(20,20);shroomBase(g,2,1,3,5);
+  ellipse(g,10,4,3,2,7);return g;}
+function artPuffShroom(){const g=make(20,20);shroomBase(g,2,1,0,5);
+  ellipse(g,8,9,4,3,2);ellipse(g,8,8,3,2,3);eyes2(g,7,10,9,5,6,1);return g;}
+function artCattail(){const g=make(20,20);
+  rect(g,8,8,12,19,8);ellipse(g,10,6,2.2,4,2);ellipse(g,10,5,1.6,3.4,1);
+  poly(g,[[8,14],[3,11],[8,12]],9);poly(g,[[12,16],[17,13],[12,14]],9);return g;}
+function artSplitPea(){const g=make(20,20);stemLeaf(g,8,13,19,8,9);
+  ellipse(g,10,8,7,6.6,1);ellipse(g,10,8,6,5.6,2);ellipse(g,8,5,3,2,3);
+  rect(g,15,5,19,11,1);rect(g,16,6,19,10,2);ellipse(g,18,8,1.5,2.5,7);
+  rect(g,1,5,5,11,1);rect(g,1,6,4,10,2);ellipse(g,2,8,1.5,2.5,7);
+  eyes2(g,8,12,8,5,6,1.8);return g;}
+function artLilyPad(){const g=make(20,20);
+  ellipse(g,10,12,9,5,1);ellipse(g,10,12,8,4,2);
+  poly(g,[[2,12],[10,12],[10,16]],1);poly(g,[[18,12],[10,12],[10,16]],1);
+  ellipse(g,8,11,3,1.4,3);return g;}
+function artFlowerPot(){const g=make(20,20);
+  poly(g,[[4,9],[16,9],[14,18],[6,18]],1);poly(g,[[5,10],[15,10],[13,17],[7,17]],2);
+  rect(g,3,8,17,10,3);rect(g,4,8,16,8,4);
+  ellipse(g,10,7,3,2,9);ellipse(g,10,6,1.5,1,5);return g;}
+function artTallnut(){const g=make(20,20);
+  ellipse(g,10,10,7,9.5,1);ellipse(g,10,10,6,8.5,2);
+  ellipse(g,7,5,2.6,2.4,7);ellipse(g,6,4,1.6,1.3,3);
+  eyes2(g,7,13,10,5,6,1.8);rect(g,8,14,12,14,4);return g;}
+function artGarlic(){const g=make(20,20);stemLeaf(g,9,2,5,8,9);
+  ellipse(g,10,12,7,7,1);ellipse(g,10,12,6,6,2);
+  [6,10,14].forEach(x=>ellipse(g,x,12,1.8,5.5,3));
+  eyes2(g,8,12,11,5,6,1.3);return g;}
+function artJalapeno(){const g=make(20,20);
+  poly(g,[[8,3],[13,3],[15,12],[12,18],[9,18],[6,12]],1);
+  poly(g,[[9,4],[12,4],[14,12],[11,17],[10,17],[8,12]],2);
+  ellipse(g,10,5,2,1,3);stemLeaf(g,9,1,3,8,9);
+  eyes2(g,9,12,10,5,6,1.1);rect(g,9,14,12,14,7);return g;}
+
+const PLANTS=[
+  {
+    name:'豌豆射手',en:'Peashooter',desc:'草坪上的主力射手，一颗颗豌豆把所有僵尸都打退！',
+    art:artPeashooter,
+    colors:[null,
+      {hex:'#1b5e20',nm:'深绿描边'},
+      {hex:'#2fa34a',nm:'草绿'},
+      {hex:'#5fd15a',nm:'浅绿'},
+      {hex:'#a8ea72',nm:'嫩绿高光'},
+      {hex:'#ffffff',nm:'眼白'},
+      {hex:'#1a1a1a',nm:'瞳孔'},
+      {hex:'#0d3b16',nm:'炮口'},
+      {hex:'#2b7a2b',nm:'茎干'},
+      {hex:'#7fd66b',nm:'叶片'}]
+  },
+  {
+    name:'向日葵',en:'Sunflower',desc:'产阳光的小帮手，有了它才能种下更多植物。',
+    art:artSunflower,
+    colors:[null,
+      {hex:'#c47a00',nm:'花瓣描边'},
+      {hex:'#4a2c12',nm:'花盘描边'},
+      {hex:'#ffce1f',nm:'花瓣黄'},
+      {hex:'#ffe678',nm:'花瓣高光'},
+      {hex:'#8c5a2d',nm:'花盘棕'},
+      {hex:'#ffffff',nm:'眼白'},
+      {hex:'#171717',nm:'瞳孔'},
+      {hex:'#2f8f3f',nm:'茎干'},
+      {hex:'#63c95c',nm:'叶片'}]
+  },
+  {
+    name:'坚果墙',en:'Wall-nut',desc:'憨厚的坚果，挡住僵尸的脚步，为后排争取时间。',
+    art:artWallnut,
+    colors:[null,
+      {hex:'#5a3210',nm:'深棕描边'},
+      {hex:'#a86a33',nm:'坚果棕'},
+      {hex:'#d89a58',nm:'浅棕'},
+      {hex:'#ffffff',nm:'眼白'},
+      {hex:'#1a1a1a',nm:'瞳孔'},
+      {hex:'#3a2110',nm:'嘴巴'},
+      {hex:'#c98444',nm:'高光'}]
+  },
+  {
+    name:'寒冰射手',en:'Snow Pea',desc:'豌豆射手的冰霜表亲，发出的冰豆能让僵尸慢下来！',
+    art:artPeashooter,
+    colors:[null,
+      {hex:'#155e75',nm:'冰蓝描边'},
+      {hex:'#2fa8c9',nm:'冰蓝'},
+      {hex:'#7fd8ec',nm:'浅冰蓝'},
+      {hex:'#d0f4ff',nm:'冰晶高光'},
+      {hex:'#ffffff',nm:'眼白'},
+      {hex:'#1a1a1a',nm:'瞳孔'},
+      {hex:'#0d3b4d',nm:'炮口'},
+      {hex:'#2b7a2b',nm:'茎干'},
+      {hex:'#7fd66b',nm:'叶片'}]
+  },
+  {
+    name:'樱桃炸弹',en:'Cherry Bomb',desc:'脾气火爆的双胞胎，一次性炸掉周围所有僵尸！',
+    art:artCherryBomb,
+    colors:[null,
+      {hex:'#8b0000',nm:'深红描边'},
+      {hex:'#e02b2b',nm:'樱桃红'},
+      {hex:'#ff6b6b',nm:'红色高光'},
+      {hex:'#ffffff',nm:'眼白'},
+      {hex:'#1a1a1a',nm:'瞳孔'},
+      {hex:'#2f8f3f',nm:'果柄'},
+      {hex:'#1b5e20',nm:'深绿'},
+      {hex:'#3a0000',nm:'嘴巴'}]
+  },
+  {
+    name:'仙人掌',en:'Cactus',desc:'满身尖刺的沙漠勇士，还能扎破气球僵尸的小气球！',
+    art:artCactus,
+    colors:[null,
+      {hex:'#1b5e20',nm:'深绿描边'},
+      {hex:'#2fa34a',nm:'仙人掌绿'},
+      {hex:'#5fd15a',nm:'浅绿'},
+      {hex:'#f5e6a8',nm:'尖刺'},
+      {hex:'#ff7fa8',nm:'花朵粉'},
+      {hex:'#ffc0d4',nm:'花朵高光'},
+      {hex:'#b83b6b',nm:'花朵描边'}]
+  },
+  {
+    name:'土豆雷',en:'Potato Mine',desc:'藏在土里的小地雷，等僵尸靠近就"砰"地跳出来！',
+    art:artPotatoMine,
+    colors:[null,
+      {hex:'#5a3210',nm:'深棕描边'},
+      {hex:'#a86a33',nm:'土豆棕'},
+      {hex:'#d89a58',nm:'浅棕'},
+      {hex:'#ffffff',nm:'眼白'},
+      {hex:'#1a1a1a',nm:'瞳孔'},
+      {hex:'#3a2110',nm:'嘴巴'},
+      {hex:'#2f8f3f',nm:'芽茎'},
+      {hex:'#63c95c',nm:'芽叶'}]
+  },
+  {
+    name:'大嘴花',en:'Chomper',desc:'一口一个的大嘴巴，可惜嚼东西的时候要花点时间。',
+    art:artChomper,
+    colors:[null,
+      {hex:'#4a1d6e',nm:'深紫描边'},
+      {hex:'#8b3fc9',nm:'紫色'},
+      {hex:'#bd7ae8',nm:'浅紫'},
+      {hex:'#2a0a3d',nm:'嘴巴'},
+      {hex:'#fff8e7',nm:'牙齿'},
+      {hex:'#ffffff',nm:'眼白'},
+      {hex:'#1a1a1a',nm:'瞳孔'},
+      {hex:'#ff7fa8',nm:'舌头'},
+      {hex:'#2f8f3f',nm:'茎干'}]
+  },
+  {name:'双发射手',en:'Repeater',desc:'一次射出两颗豌豆，火力翻倍，僵尸再也躲不掉！',art:artRepeater,
+    colors:pal(['#1b5e20','#2fa34a','#5fd15a','#a8ea72','#ffffff','#1a1a1a','#0d3b16','#2b7a2b','#7fd66b'])},
+  {name:'三发射手',en:'Threepeater',desc:'三个头一起开火，覆盖三行草坪，敌人无处可逃！',art:artThreepeater,
+    colors:pal(['#1b5e20','#2fa34a','#5fd15a','#a8ea72','#ffffff','#1a1a1a','#0d3b16','#2b7a2b','#7fd66b'])},
+  {name:'机枪射手',en:'Gatling Pea',desc:'超级机枪疯狂扫射，豌豆像雨点一样打下来！',art:artGatling,
+    colors:pal(['#1b5e20','#2fa34a','#5fd15a','#a8ea72','#ffffff','#1a1a1a','#0d3b16','#2b7a2b','#7fd66b'])},
+  {name:'火炬树桩',en:'Torchwood',desc:'路过的豌豆会被点燃，变成威力更强的火豆！',art:artTorchwood,
+    colors:pal(['#6b3f1d','#a86a33','#d89a58','#ffb347','#ffffff','#1a1a1a','#ff5a1f','#2b7a2b','#7fd66b'])},
+  {name:'杨桃',en:'Starfruit',desc:'五角星形状的它，五个方向都能发射星星！',art:artStarfruit,
+    colors:pal(['#c9a400','#ffd428','#ffe873','#e0b800','#ffffff','#1a1a1a','#8b6b00','#2b7a2b','#7fd66b'])},
+  {name:'南瓜头',en:'Pumpkin',desc:' hollow 南瓜壳，套在其他植物外面帮你挡伤害！',art:artPumpkin,
+    colors:pal(['#9a4f00','#f08c1e','#ffb45c','#ffffff','#1a1a1a','#5c2e00','#4a2400','#2b7a2b','#7fd66b'])},
+  {name:'窝瓜',en:'Squash',desc:'看到僵尸就一屁股坐下去，压扁一大片！',art:artSquash,
+    colors:pal(['#a31616','#e53535','#ff7b6b','#7a0d0d','#ffffff','#1a1a1a','#4a0808','#2b7a2b','#7fd66b'])},
+  {name:'地刺',en:'Spikeweed',desc:'藏在草地上的尖刺，踩上去的僵尸可要疼啦！',art:artSpikeweed,
+    colors:pal(['#1b5e20','#3f9d46','#7fd66b','#2b7a2b','#ffffff','#1a1a1a','#0d3b16','#2b7a2b','#a8ea72'])},
+  {name:'钢地刺',en:'Spikerock',desc:'升级版的钢铁尖刺，连车轮僵尸都扎得爆胎！',art:artSpikerock,
+    colors:pal(['#4a4a4a','#8a8a8a','#c9c9c9','#5a5a5a','#ffffff','#1a1a1a','#2b2b2b','#2b7a2b','#a8ea72'])},
+  {name:'卷心菜投手',en:'Cabbage-pult',desc:'抛出一棵棵卷心菜，越过障碍砸中僵尸！',art:artCabbage,
+    colors:pal(['#1b5e20','#5fbf3f','#9ee86a','#2f8f3f','#ffffff','#1a1a1a','#2b7a2b','#2b7a2b','#7fd66b'])},
+  {name:'玉米投手',en:'Kernel-pult',desc:'抛出玉米粒和黄油，黄油能把僵尸定住哦！',art:artKernel,
+    colors:pal(['#a67c00','#ffd428','#ffe873','#cc9e00','#ffffff','#1a1a1a','#8b6b00','#2b7a2b','#7fd66b'])},
+  {name:'西瓜投手',en:'Melon-pult',desc:'一个大西瓜砸下去，范围伤害让僵尸成片倒下！',art:artMelon,
+    colors:pal(['#1b5e20','#3f9d46','#7fd66b','#2b7a2b','#ffffff','#1a1a1a','#0d3b16','#2b7a2b','#a8ea72'])},
+  {name:'冰西瓜',en:'Winter Melon',desc:'冻住的西瓜，砸中的僵尸还会被冰封减速！',art:artWinterMelon,
+    colors:pal(['#155e75','#2fa8c9','#7fd8ec','#2b7a2b','#ffffff','#1a1a1a','#0d3b4d','#2b7a2b','#d0f4ff'])},
+  {name:'磁力菇',en:'Magnet-shroom',desc:'吸走僵尸头上的铁桶和帽子，让它变回普通僵尸！',art:artMagnet,
+    colors:pal(['#5a2a8a','#a45cd6','#d6a0f0','#ffffff','#f2e6d8','#1a1a1a','#c0392b','#f2e6d8','#7fd66b'])},
+  {name:'忧郁蘑菇',en:'Gloom-shroom',desc:'散发四周毒雾，靠近它的僵尸都会被熏得团团转！',art:artGloom,
+    colors:pal(['#4a2a5a','#8a5aa0','#b890c8','#ffffff','#e8d8c8','#1a1a1a','#6a3a80','#e8d8c8','#7fd66b'])},
+  {name:'寒冰菇',en:'Ice-shroom',desc:'瞬间冻住全场僵尸，还能熄灭地面的火！',art:artIceShroom,
+    colors:pal(['#155e75','#7fd8ec','#d0f4ff','#ffffff','#f2e6d8','#1a1a1a','#2fa8c9','#f2e6d8','#e0f7ff'])},
+  {name:'毁灭菇',en:'Doom-shroom',desc:'威力巨大，炸出大坑，用完要很久才能恢复哦！',art:artDoomShroom,
+    colors:pal(['#2a1a2a','#5a3a5a','#8a6a8a','#ff5a1f','#f2e6d8','#1a1a1a','#1a0a1a','#f2e6d8','#ffb347'])},
+  {name:'阳光菇',en:'Sun-shroom',desc:'小时候产小阳光，长大后会产出更多阳光！',art:artSunShroom,
+    colors:pal(['#8a6a1a','#d6b83f','#ffe873','#ffffff','#f2e6d8','#1a1a1a','#ffd428','#f2e6d8','#7fd66b'])},
+  {name:'小喷菇',en:'Puff-shroom',desc:'免费的小蘑菇，短距离喷射孢子，初期很好用！',art:artPuffShroom,
+    colors:pal(['#6a4a7a','#a07ab0','#c8a8d8','#ffffff','#f2e6d8','#1a1a1a','#8a6a9a','#f2e6d8','#7fd66b'])},
+  {name:'香蒲',en:'Cattail',desc:'在水里也能扎破气球，把气球僵尸戳下来！',art:artCattail,
+    colors:pal(['#6b3f1d','#8b5a2b','#a86a33','#ffffff','#1a1a1a','#2b7a2b','#5a3210','#2b7a2b','#7fd66b'])},
+  {name:'分裂豆',en:'Split Pea',desc:'前后两个炮口，前面打僵尸，后面也能防偷袭！',art:artSplitPea,
+    colors:pal(['#1b5e20','#2fa34a','#5fd15a','#a8ea72','#ffffff','#1a1a1a','#0d3b16','#2b7a2b','#7fd66b'])},
+  {name:'睡莲',en:'Lily Pad',desc:'漂浮在水面上，让其他植物也能在池塘里安家！',art:artLilyPad,
+    colors:pal(['#1b5e20','#3f9d46','#7fd66b','#2b7a2b','#ffffff','#1a1a1a','#0d3b16','#2b7a2b','#a8ea72'])},
+  {name:'花盆',en:'Flower Pot',desc:'在屋顶上种植物全靠它，小小的花盆有大用处！',art:artFlowerPot,
+    colors:pal(['#7a3b12','#c1682e','#e08a4a','#d89a58','#ffffff','#1a1a1a','#5a2a0a','#2b7a2b','#7fd66b'])},
+  {name:'高坚果',en:'Tall-nut',desc:'比普通坚果高一大截，撑杆跳僵尸也翻不过去！',art:artTallnut,
+    colors:pal(['#5a3210','#a86a33','#d89a58','#ffffff','#1a1a1a','#3a2110','#c98444','#2b7a2b','#7fd66b'])},
+  {name:'大蒜',en:'Garlic',desc:'僵尸咬一口就会被辣得跳到相邻一行，超好玩！',art:artGarlic,
+    colors:pal(['#6a2a8a','#a45cd6','#d6a0f0','#ffffff','#1a1a1a','#5a2a0a','#8a3ab0','#2b7a2b','#7fd66b'])},
+  {name:'火爆辣椒',en:'Jalapeno',desc:'一条火线横扫整行，冰封的僵尸也能一并消灭！',art:artJalapeno,
+    colors:pal(['#a31616','#e53535','#ff7b6b','#7a0d0d','#ffffff','#1a1a1a','#4a0808','#2b7a2b','#7fd66b'])}
+];
+
+/* ---------- 通关鼓励语 ---------- */
+const PRAISES=[
+  '太棒啦！你就是小小艺术家！',
+  '哇，颜色找得又快又准，给你点个大大的赞！',
+  '完成咯！你的耐心和细心超级厉害！',
+  '好厉害呀，这株植物被你画活啦！',
+  '你真棒！每一步都涂得这么认真！',
+  '超级棒！继续保持这份专注吧！',
+  '耶！挑战成功，奖励你一个大大的拥抱！',
+  '小眼睛真尖，全部都填对啦！',
+  '坚持到底就是胜利，你做到了！'
+];
+
+/* ---------- 每关的学习小贴士 ---------- */
+const STUDY_TIPS=[
+  '认真写作业就像练习射手——每天练一点，本领就会越来越强！',
+  '好好学习就像向日葵收集阳光，每一点知识都会让你长大一点点！',
+  '把作业写完，就像坚果墙挡住僵尸，什么困难都挡不住你！',
+  '写完作业再玩，心里轻轻松松，做事一点也不慌张！',
+  '按时完成作业，难题一下子就被你"炸"开啦，超有成就感！',
+  '作业像小刺，看着扎手，认真做完就变成你的超能力！',
+  '今天认真写一点，明天就多一份惊喜，像土豆雷一样给你大惊喜！',
+  '大嘴花一口一个僵尸，你一口一道题，作业很快就被吃光啦！'
+];
+const FINAL_MSG='🎓 全部通关！你太厉害啦！好好学习、认真写作业，会让你越来越聪明，将来能做很多了不起的事。现在就去写作业吧，加油！';
+
+/* ---------- 游戏逻辑 ---------- */
+const board=document.getElementById('board');
+const paletteEl=document.getElementById('palette');
+const tabsEl=document.getElementById('tabs');
+const progressTxt=document.getElementById('progressTxt');
+const barFill=document.getElementById('barFill');
+const plantName=document.getElementById('plantName');
+const overlay=document.getElementById('overlay');
+const doneTitle=document.getElementById('doneTitle');
+const doneDesc=document.getElementById('doneDesc');
+const confetti=document.getElementById('confetti');
+
+let current=0, selected=1, total=0, filled=0, painting=false, soundOn=true;
+let colorTotal={}, colorFilled={};  // 每个颜色编号的格子总数 / 已填数
+let unlocked=1, done=[];
+try{
+  unlocked=+localStorage.getItem('pvz_color_unlocked')||1;
+  done=JSON.parse(localStorage.getItem('pvz_color_done')||'[]');
+}catch(e){}
+function saveProgress(){
+  try{
+    localStorage.setItem('pvz_color_unlocked',unlocked);
+    localStorage.setItem('pvz_color_done',JSON.stringify(done));
+  }catch(e){}
+}
+let actx=null;
+let musicOn=true, musicStarted=false, nextNoteTime=0, step=0, currentTrack=0;
+let customAudio=null, customUrl=null;
+
+/* 每一关一首专属原创主题曲（程序化生成，非版权音频）。
+   音符为相对 C4 的半音，null 为休止；鼓点 0无 1底鼓 2军鼓 3踩镲 */
+function rng(seed){let s=seed>>>0;return()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+const SCALES=[
+  [0,2,4,7,9],        // 0 大调五声：明亮
+  [0,3,5,7,10],       // 1 小调五声：柔和
+  [0,2,3,5,7,8,10],   // 2 自然小调：俏皮忧郁
+  [0,2,4,5,7,9,11],   // 3 大调：欢快
+  [0,1,5,7,8],        // 4 弗里几亚：神秘诡异
+  [0,2,4,6,8,10]      // 5 全音阶：空灵（冰系）
+];
+const WAVES=['square','triangle','sawtooth'];
+const ROOTS=[0,2,4,5,7,9];
+/* 8 种节奏型：进行曲/摇滚/华尔兹/雷鬼/恰恰/慢摇/电子/摇摆。
+   div=每拍细分(2八分 3三拍 4十六分)，swing=摇摆偏移；鼓点 0无 1底鼓 2军鼓 3踩镲 */
+const GROOVES=[
+  {nm:'进行曲',bpm:108,div:2,swing:0,   drums:[1,0,3,0, 2,0,3,0, 1,0,3,0, 2,0,3,3]},
+  {nm:'摇滚',  bpm:124,div:2,swing:0,   drums:[1,0,3,2, 1,0,3,0, 2,0,3,0, 1,3,2,3]},
+  {nm:'华尔兹',bpm:150,div:3,swing:0,   drums:[1,0,0, 2,0,0, 2,0,0, 1,0,0]},
+  {nm:'雷鬼',  bpm:92, div:2,swing:.12, drums:[1,0,0,0, 0,2,0,0, 1,0,0,0, 0,2,0,3]},
+  {nm:'恰恰',  bpm:130,div:4,swing:0,   drums:[1,0,3,0, 2,0,3,0, 1,0,3,0, 2,3,0,3]},
+  {nm:'慢摇',  bpm:74, div:2,swing:.18, drums:[1,0,0,0, 0,0,2,0, 1,0,0,0, 0,0,2,0]},
+  {nm:'电子',  bpm:128,div:4,swing:0,   drums:[1,0,0,0, 1,0,0,3, 1,0,0,0, 1,0,3,0]},
+  {nm:'摇摆',  bpm:112,div:2,swing:.28, drums:[1,0,3,0, 2,0,3,0, 1,0,3,0, 2,0,3,3]}
+];
+/* 每株植物的音乐性格，按 PLANTS 顺序一一对应，让音乐明显贴合植物本身。
+   g=节奏型, sc=音阶, oct=整体音区(半音), wave=音色, art=演奏法, fx=特色音效, tag=曲名后缀 */
+const TRAITS=[
+  {g:0,sc:0,oct:0, wave:'square',  art:'跳跃',fx:'shoot',tag:'豌豆突突'},      // 1 豌豆射手：跳跃射击
+  {g:7,sc:3,oct:0, wave:'triangle',art:'流畅',fx:'shine',tag:'阳光暖暖'},      // 2 向日葵：阳光温暖
+  {g:5,sc:1,oct:-12,wave:'square',  art:'厚重',fx:'none', tag:'坚不可摧'},     // 3 坚果墙：低沉厚重
+  {g:6,sc:5,oct:12,wave:'triangle',art:'流畅',fx:'ice',  tag:'寒气逼人'},      // 4 寒冰射手：空灵冰音
+  {g:1,sc:2,oct:0, wave:'sawtooth',art:'爆破',fx:'boom', tag:'爆裂一击'},      // 5 樱桃炸弹：爆裂
+  {g:4,sc:1,oct:0, wave:'sawtooth',art:'跳跃',fx:'none', tag:'尖刺密集'},      // 6 仙人掌：尖锐密集
+  {g:5,sc:2,oct:-12,wave:'square',  art:'厚重',fx:'boom', tag:'地底闷雷'},     // 7 土豆雷：低沉闷雷
+  {g:7,sc:4,oct:0, wave:'sawtooth',art:'流畅',fx:'none', tag:'吞噬诡异'},      // 8 大嘴花：诡异
+  {g:0,sc:0,oct:0, wave:'square',  art:'跳跃',fx:'shoot',tag:'双发连射'},      // 9 双发射手
+  {g:1,sc:0,oct:0, wave:'square',  art:'跳跃',fx:'shoot',tag:'三发连珠'},      // 10 三发射手
+  {g:6,sc:0,oct:0, wave:'square',  art:'爆破',fx:'shoot',tag:'机枪扫射'},      // 11 机枪射手：超快
+  {g:1,sc:2,oct:0, wave:'sawtooth',art:'爆破',fx:'boom', tag:'烈焰熊熊'},      // 12 火炬树桩
+  {g:2,sc:0,oct:12,wave:'triangle',art:'跳跃',fx:'shine',tag:'星光闪烁'},      // 13 杨桃：高音闪亮
+  {g:5,sc:1,oct:-6,wave:'square',  art:'厚重',fx:'none', tag:'坚硬护套'},      // 14 南瓜头
+  {g:0,sc:2,oct:-12,wave:'sawtooth',art:'爆破',fx:'boom', tag:'泰山压顶'},     // 15 窝瓜：重砸
+  {g:4,sc:1,oct:-6,wave:'sawtooth',art:'跳跃',fx:'none', tag:'暗藏锋芒'},      // 16 地刺
+  {g:6,sc:5,oct:0, wave:'square',  art:'跳跃',fx:'ice',  tag:'钢针寒芒'},      // 17 钢地刺
+  {g:7,sc:0,oct:0, wave:'triangle',art:'流畅',fx:'none', tag:'轻抛弧线'},      // 18 卷心菜投手
+  {g:0,sc:3,oct:0, wave:'square',  art:'跳跃',fx:'none', tag:'黄油飞溅'},      // 19 玉米投手
+  {g:5,sc:0,oct:-12,wave:'triangle',art:'厚重',fx:'boom', tag:'沉重一击'},     // 20 西瓜投手
+  {g:6,sc:5,oct:-6,wave:'triangle',art:'厚重',fx:'ice',  tag:'冰镇重压'},      // 21 冰西瓜
+  {g:6,sc:4,oct:0, wave:'sawtooth',art:'流畅',fx:'none', tag:'磁力嗡鸣'},      // 22 磁力菇：嗡鸣
+  {g:5,sc:2,oct:-12,wave:'triangle',art:'流畅',fx:'none', tag:'忧郁低语'},     // 23 忧郁蘑菇
+  {g:7,sc:5,oct:12,wave:'sine',    art:'流畅',fx:'ice',  tag:'冰霜弥漫'},      // 24 寒冰菇
+  {g:1,sc:4,oct:-12,wave:'sawtooth',art:'爆破',fx:'boom', tag:'毁灭爆破'},     // 25 毁灭菇
+  {g:2,sc:0,oct:12,wave:'triangle',art:'跳跃',fx:'shine',tag:'小太阳光'},      // 26 阳光菇
+  {g:0,sc:1,oct:12,wave:'square',  art:'跳跃',fx:'shoot',tag:'迷你将军'},      // 27 小喷菇
+  {g:2,sc:3,oct:12,wave:'sine',    art:'流畅',fx:'shine',tag:'柔风拂柳'},      // 28 香蒲
+  {g:6,sc:0,oct:0, wave:'square',  art:'跳跃',fx:'shoot',tag:'分裂散射'},      // 29 分裂豆
+  {g:5,sc:3,oct:0, wave:'sine',    art:'流畅',fx:'none', tag:'静水涟漪'},      // 30 睡莲
+  {g:0,sc:1,oct:-6,wave:'triangle',art:'厚重',fx:'none', tag:'稳稳扎根'},      // 31 花盆
+  {g:5,sc:1,oct:-12,wave:'square',  art:'厚重',fx:'none', tag:'高墙铁壁'},      // 32 高坚果
+  {g:7,sc:4,oct:0, wave:'sawtooth',art:'流畅',fx:'none', tag:'刺鼻诡谲'},      // 33 大蒜
+  {g:1,sc:2,oct:0, wave:'sawtooth',art:'爆破',fx:'boom', tag:'火爆终章'}       // 34 火爆辣椒
+];
+function buildLevelTracks(){
+  const ART={跳跃:.6,流畅:1.15,厚重:.9,爆破:.5};  // 演奏法→音符时值系数
+  return PLANTS.map((p,i)=>{
+    const r=rng(0x1234+i*9973);
+    const v=TRAITS[i]||TRAITS[0];
+    const g=GROOVES[v.g], sc=SCALES[v.sc];
+    const root=ROOTS[i%ROOTS.length]+v.oct;
+    const len=g.drums.length, barLen=len/4;
+    const motif=[];
+    for(let k=0;k<barLen;k++) motif.push(sc[Math.floor(r()*sc.length)]+(r()<.18?12:0));
+    const melody=[],bass=[];
+    for(let bar=0;bar<4;bar++) for(let k=0;k<barLen;k++){
+      let n = bar===0 ? motif[k] : bar===1 ? motif[(k+1)%barLen] : bar===2 ? motif[barLen-1-k] : motif[k]+(k%2?12:0);
+      melody.push(r()<.1?null:root+n);
+      bass.push(k===0 ? (bar%2?root+7:root) : null);
+    }
+    const nm=(i===PLANTS.length-1?'🏆 终章·'+p.name:p.name+' 主题曲')+' · '+g.nm+'（'+v.tag+'）';
+    return {name:nm,bpm:g.bpm,div:g.div,swing:g.swing,wave:v.wave,art:ART[v.art],fx:v.fx,melody,bass,drums:g.drums};
+  });
+}
+const TRACKS=buildLevelTracks();
+const mtof=n=>261.63*Math.pow(2,n/12);
+
+function tone(freq,start,dur,type,vol){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0,start);
+  g.gain.linearRampToValueAtTime(vol,start+.01);
+  g.gain.setValueAtTime(vol,start+dur*.7);
+  g.gain.linearRampToValueAtTime(0,start+dur);
+  o.connect(g);g.connect(actx.destination);
+  o.start(start);o.stop(start+dur+.02);
+}
+let noiseBuf=null;
+function getNoise(){
+  if(!noiseBuf){
+    const len=Math.floor(actx.sampleRate*.2);
+    noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
+    const d=noiseBuf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  }
+  return noiseBuf;
+}
+function kick(time){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type='sine';o.frequency.setValueAtTime(150,time);
+  o.frequency.exponentialRampToValueAtTime(45,time+.12);
+  g.gain.setValueAtTime(.12,time);
+  g.gain.exponentialRampToValueAtTime(.001,time+.14);
+  o.connect(g);g.connect(actx.destination);o.start(time);o.stop(time+.15);
+}
+function noiseHit(time,type,freq,gain,dur){
+  const s=actx.createBufferSource();s.buffer=getNoise();
+  const f=actx.createBiquadFilter();f.type=type;f.frequency.value=freq;
+  const g=actx.createGain();
+  g.gain.setValueAtTime(gain,time);
+  g.gain.exponentialRampToValueAtTime(.001,time+dur);
+  s.connect(f);f.connect(g);g.connect(actx.destination);
+  s.start(time);s.stop(time+dur+.01);
+}
+/* 植物特色音效 */
+function fxShoot(time,freq){ // 豌豆"啾"发射：高频快速下滑
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type='square';o.frequency.setValueAtTime(freq*3,time);
+  o.frequency.exponentialRampToValueAtTime(freq,time+.07);
+  g.gain.setValueAtTime(.018,time);g.gain.exponentialRampToValueAtTime(.001,time+.08);
+  o.connect(g);g.connect(actx.destination);o.start(time);o.stop(time+.09);
+}
+function fxIce(time,freq){ // 冰系：高八度清脆铃音
+  tone(freq*4,time,.16,'sine',.014);
+  tone(freq*6,time,.1,'sine',.007);
+}
+function fxShine(time,freq){ // 阳光系：明亮的上行三度装饰
+  tone(freq*2,time,.12,'triangle',.012);
+  tone(freq*2*1.26,time+.05,.12,'triangle',.01);
+}
+function fxBoom(time){ // 炸弹系：低频爆裂噪声
+  noiseHit(time,'lowpass',600,.16,.28);
+  noiseHit(time,'bandpass',240,.1,.35);
+}
+function scheduleMusic(){
+  if(!musicOn||!actx||customAudio)return;
+  const t=TRACKS[currentTrack];
+  const base=60/t.bpm/t.div;   // 每步时长随细分变化：div=2 八分、3 三连音、4 十六分
+  if(nextNoteTime<actx.currentTime) nextNoteTime=actx.currentTime+.05;
+  while(nextNoteTime<actx.currentTime+.2){
+    const i=step%t.melody.length;
+    // 摇摆：偶数步稍微延后，产生" swing "律动
+    const swing=(t.swing&&step%2===1)?base*t.swing:0;
+    const at=nextNoteTime+swing;
+    const m=t.melody[i];
+    if(m!==null){
+      const f=mtof(m);
+      tone(f,at,base*(t.div===4?1.7:1)*t.art,t.wave,.028);
+      if(t.fx==='shoot') fxShoot(at,f);
+      else if(t.fx==='ice') fxIce(at,f);
+      else if(t.fx==='shine') fxShine(at,f);
+    }
+    const b=t.bass[i];
+    if(b!==null) tone(mtof(b-12),at,base*3.4,'triangle',.036);
+    const d=t.drums[i];
+    if(d===1){ kick(at); if(t.fx==='boom') fxBoom(at); }
+    else if(d===2) noiseHit(at,'bandpass',1800,.07,.12);
+    else if(d===3) noiseHit(at,'highpass',7000,.028,.04);
+    nextNoteTime+=base;step++;
+  }
+}
+function ensureMusic(){
+  if(!musicOn||musicStarted||customAudio)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    actx.resume();
+    nextNoteTime=actx.currentTime+.1;
+    setInterval(scheduleMusic,60);
+    musicStarted=true;
+  }catch(e){}
+}
+
+function beep(freq,dur,vol){
+  if(!soundOn)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.type='sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dur);
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+
+function buildTabs(){
+  tabsEl.innerHTML='';
+  PLANTS.forEach((p,i)=>{
+    const b=document.createElement('button');
+    b.className='tab'+(i===current?' on':'')+(done.includes(i)?' done':'');
+    b.textContent=(done.includes(i)?'★ ':'')+p.name;
+    b.onclick=()=>{current=i;load();};
+    tabsEl.appendChild(b);
+  });
+}
+
+function buildLevelGrid(){
+  const grid=document.getElementById('levelGrid');
+  grid.innerHTML='';
+  PLANTS.forEach((p,i)=>{
+    const isDone=done.includes(i);
+    const c=document.createElement('div');
+    c.className='level-card'+(isDone?' done':'');
+    c.innerHTML='<div class="lv-no">'+(i+1)+'</div>'+
+      '<div class="lv-name">'+p.name+'</div>'+
+      '<div class="lv-star">'+(isDone?'⭐⭐⭐':'—')+'</div>'+
+      '<div class="lv-badge">'+(isDone?'已完成':'去挑战')+'</div>';
+    c.onclick=()=>{current=i;load();closeLevel();};
+    grid.appendChild(c);
+  });
+}
+function openLevel(){buildLevelGrid();document.getElementById('levelModal').classList.add('show');}
+function closeLevel(){document.getElementById('levelModal').classList.remove('show');}
+
+function buildJump(){
+  const sel=document.getElementById('jumpSelect');
+  sel.innerHTML='';
+  PLANTS.forEach((p,i)=>{
+    const o=document.createElement('option');
+    o.value=i;
+    o.textContent=(i+1)+'. '+p.name+(done.includes(i)?' ⭐':'');
+    sel.appendChild(o);
+  });
+  sel.value=current;
+}
+
+function load(){
+  const plant=PLANTS[current];
+  const data=plant.art();
+  const max=Math.max(...data.flat());
+  if(max>plant.colors.length-1) console.warn('颜色数量不足',plant.name,max);
+  selected=1;filled=0;total=0;
+  colorTotal={};colorFilled={};
+  board.classList.remove('done');
+  overlay.classList.remove('show');
+  board.innerHTML='';
+  document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('on'));
+
+  data.forEach((row,y)=>row.forEach((v,x)=>{
+    const d=document.createElement('div');
+    d.className='cell'+(v?'':' void');
+    if(v){
+      d.dataset.v=v;
+      d.textContent=v;
+      d.style.setProperty('--d',x+y);
+      total++;
+      colorTotal[v]=(colorTotal[v]||0)+1;   // 统计每个编号的格子数
+    }
+    board.appendChild(d);
+  }));
+
+  plantName.innerHTML=plant.name+' <small>'+plant.en+'</small>';
+  if(document.getElementById('jumpSelect').options.length) document.getElementById('jumpSelect').value=current;
+  // 每关自动切换到本关专属主题曲
+  currentTrack=current; step=0;
+  if(actx) nextNoteTime=actx.currentTime+.05;
+  const ts=document.getElementById('trackSelect');
+  if(ts&&ts.options.length) ts.value=current;
+  buildPalette();
+  refreshSwatches();
+  updateProgress();
+}
+
+// 色板只显示本关用到的编号；某编号全部填完 → 色块变灰不可选；当前选中不可用则自动切到第一个可用编号
+function colorIsUsed(v){return (colorTotal[v]||0)>0;}
+function colorIsDone(v){return colorIsUsed(v) && (colorFilled[v]||0)>=colorTotal[v];}
+function colorSelectable(v){return colorIsUsed(v) && !colorIsDone(v);}
+function refreshSwatches(){
+  const swatches=document.querySelectorAll('.swatch');
+  swatches.forEach(el=>{
+    const v=+el.dataset.v;                 // 用真实编号，不依赖 DOM 顺序
+    el.classList.toggle('done',colorIsDone(v));
+    if(!colorSelectable(v)) el.classList.remove('on');
+  });
+  // 当前选中编号若不可用（未用或已填满），自动切换到第一个可用编号
+  if(!colorSelectable(selected)){
+    const max=PLANTS[current].colors.length-1;
+    let next=0;
+    for(let v=1;v<=max;v++){
+      if(colorSelectable(v)){next=v;break;}
+    }
+    if(next){selected=next;}
+  }
+  swatches.forEach(el=>el.classList.toggle('on',+el.dataset.v===selected && colorSelectable(selected)));
+}
+
+function buildPalette(){
+  paletteEl.innerHTML='';
+  PLANTS[current].colors.forEach((c,i)=>{
+    if(!i)return;
+    if(!colorIsUsed(i))return;   // 本关图案用不到的编号：直接不显示
+    const b=document.createElement('div');
+    b.className='swatch'+(i===selected?' on':'');
+    b.dataset.v=i;               // 用真实编号绑定，避免隐藏色块后索引错位
+    b.innerHTML='<div class="chip" style="background:'+c.hex+'">'+i+'</div>'+
+                '<div class="meta"><span class="num">编号 '+i+'</span><span class="nm">'+c.nm+'</span></div>';
+    b.onclick=()=>selectColor(i);
+    paletteEl.appendChild(b);
+  });
+}
+
+function selectColor(v){
+  // 本关用不到 / 已全部填完的编号不可选
+  if(!colorSelectable(v))return;
+  selected=v;
+  document.querySelectorAll('.swatch').forEach(el=>el.classList.toggle('on',+el.dataset.v===v));
+}
+
+function updateProgress(){
+  progressTxt.textContent=filled+' / '+total;
+  barFill.style.width=(total?filled/total*100:0)+'%';
+}
+
+function paintCell(cell){
+  const v=+(cell.dataset.v||0);
+  if(v===0||cell.classList.contains('filled'))return;
+  if(v===selected){
+    cell.classList.add('filled');
+    cell.style.background=PLANTS[current].colors[v].hex;
+    filled++;
+    colorFilled[v]=(colorFilled[v]||0)+1;   // 该编号已填 +1
+    refreshSwatches();
+    updateProgress();beep(520+filled%6*40,.07,.035);
+    if(filled===total)setTimeout(finish,320);
+  }else{
+    cell.classList.remove('shake');void cell.offsetWidth;cell.classList.add('shake');
+    beep(150,.08,.02);
+  }
+}
+
+board.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.cell');if(!c)return;
+  painting=true;board.setPointerCapture(e.pointerId);paintCell(c);
+});
+board.addEventListener('pointermove',e=>{
+  if(!painting)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const c=el&&el.closest('.cell');
+  if(c&&board.contains(c))paintCell(c);
+});
+['pointerup','pointercancel'].forEach(t=>board.addEventListener(t,()=>painting=false));
+
+function finish(){
+  board.classList.add('done');
+  if(!done.includes(current)) done.push(current);
+  if(unlocked<Math.min(PLANTS.length,current+2)) unlocked=Math.min(PLANTS.length,current+2);
+  saveProgress();buildTabs();buildLevelGrid();buildJump();
+  document.getElementById('praise').textContent=PRAISES[Math.floor(Math.random()*PRAISES.length)];
+  doneTitle.textContent='完成！'+PLANTS[current].name;
+  doneDesc.textContent=PLANTS[current].desc;
+  document.getElementById('studyTip').textContent=STUDY_TIPS[current]||'每认真填完一关，你的耐心和专注力就又长大了一点点，真棒！';
+  const fm=document.getElementById('finalMsg');
+  fm.textContent=FINAL_MSG;
+  fm.style.display=current===PLANTS.length-1?'block':'none';
+  overlay.classList.add('show');
+  nextBtn.textContent=current===PLANTS.length-1?'从头再玩 ↺':'下一株 →';
+  beep(523,.18,.06);setTimeout(()=>beep(659,.18,.06),140);setTimeout(()=>beep(784,.35,.06),280);
+  shootConfetti();
+}
+
+function shootConfetti(){
+  const cols=['#ffce1f','#ff6b6b','#4ecdc4','#7bd66b','#ffffff','#a78bfa'];
+  for(let i=0;i<70;i++){
+    const d=document.createElement('i');
+    d.style.left=Math.random()*100+'%';
+    d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(1.8+Math.random()*1.8)+'s';
+    d.style.animationDelay=(Math.random()*.5)+'s';
+    confetti.appendChild(d);
+    setTimeout(()=>d.remove(),4200);
+  }
+}
+
+document.getElementById('hintBtn').onclick=()=>{
+  const left=[...board.querySelectorAll('.cell:not(.filled)')].filter(c=>+c.dataset.v>0);
+  if(!left.length)return;
+  const v=+left[Math.floor(Math.random()*left.length)].dataset.v;
+  selectColor(v);
+  const sw=[...document.querySelectorAll('.swatch')].find(el=>+el.dataset.v===v);
+  if(sw){sw.classList.remove('hint-pulse');void sw.offsetWidth;sw.classList.add('hint-pulse');}
+  left.filter(c=>+c.dataset.v===v).slice(0,8).forEach(c=>{
+    c.classList.remove('hint-cell');void c.offsetWidth;c.classList.add('hint-cell');
+  });
+};
+document.addEventListener('keydown',e=>{
+  const tag=(e.target&&e.target.tagName)||'';
+  const inField=(tag==='SELECT'||tag==='INPUT'||tag==='TEXTAREA');
+  // 数字键永远只用来选颜色；若焦点在下拉框里，阻止它当成选项快捷键并移开焦点
+  if(e.key>='1'&&e.key<='9'){
+    if(inField){e.preventDefault();e.target.blur();}
+    const v=+e.key;
+    if(v<=PLANTS[current].colors.length-1) selectColor(v);
+    return;
+  }
+  // 焦点在选关下拉框时，方向键/ Home / End 等也不要改动选项（避免按键切关）
+  if(tag==='SELECT'&&/^(ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/.test(e.key)){
+    e.preventDefault();
+  }
+});
+document.getElementById('resetBtn').onclick=load;
+document.getElementById('levelBtn').onclick=openLevel;
+document.getElementById('jumpSelect').onchange=function(){
+  current=+this.value;load();this.blur();
+};
+buildJump();
+document.getElementById('closeLevelBtn').onclick=closeLevel;
+document.getElementById('levelModal').onclick=e=>{if(e.target.id==='levelModal')closeLevel();};
+document.getElementById('clearProgressBtn').onclick=()=>{
+  if(!confirm('确定清空闯关进度吗？'))return;
+  done=[];unlocked=1;current=0;saveProgress();buildTabs();buildLevelGrid();load();
+};
+document.getElementById('againBtn').onclick=load;
+const nextBtn=document.getElementById('nextBtn');
+nextBtn.onclick=()=>{current=(current+1)%PLANTS.length;load();};
+document.getElementById('soundBtn').onclick=function(){
+  soundOn=!soundOn;
+  this.textContent=soundOn?'🔊 音效：开':'🔇 音效：关';
+};
+// 触摸设备把提示里的"鼠标"改成"手指"
+if(window.matchMedia('(pointer:coarse)').matches){
+  document.querySelectorAll('.pointer-word').forEach(el=>el.textContent='手指');
+}
+/* 全屏切换 */
+const fsBtn=document.getElementById('fsBtn');
+// iOS Safari 等不支持元素全屏时隐藏按钮，避免点了没反应
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)){
+  fsBtn.style.display='none';
+}
+function fsActive(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement);}
+// 全屏时按可用高度精确计算格子边长，保证题板 20 行一屏放下、无需滚动
+function fitFullscreen(){
+  if(!fsActive()){document.body.style.removeProperty('--cell');return;}
+  const card=document.querySelector('.boardcard');
+  const board=document.getElementById('board');
+  const hint=card.querySelector('.hintline');
+  const cr=card.getBoundingClientRect(), br=board.getBoundingClientRect();
+  const bs=getComputedStyle(board), hs=getComputedStyle(hint);
+  const topUsed=br.top-cr.top;                         // 题板上方已占用高度
+  const padB=parseFloat(getComputedStyle(card).paddingBottom)||0;
+  const avail=card.clientHeight-topUsed-hint.offsetHeight-(parseFloat(hs.marginTop)||0)-padB-4;
+  const boardPad=(parseFloat(bs.paddingTop)||0)+(parseFloat(bs.paddingBottom)||0);
+  const gap=parseFloat(bs.rowGap)||1;
+  let cell=Math.floor((avail-boardPad-gap*19)/20);
+  // 宽度兜底：20 列 + 间距不能超过卡片可用宽度，避免窄屏横向溢出
+  const padL=parseFloat(getComputedStyle(card).paddingLeft)||0;
+  const padR=parseFloat(getComputedStyle(card).paddingRight)||0;
+  const availW=card.clientWidth-padL-padR;   // 卡片内容宽度（含 board 自身 padding）
+  const cellW=Math.floor((availW-gap*19)/20);
+  if(cellW>0) cell=Math.min(cell,cellW);
+  cell=Math.max(12,Math.min(cell,48));
+  document.body.style.setProperty('--cell',cell+'px');
+}
+function syncFsUI(){
+  const on=fsActive();
+  document.body.classList.toggle('fs',on);
+  fsBtn.textContent=on?'⛶ 退出全屏':'⛶ 全屏';
+  fsBtn.title=on?'退出全屏':'进入全屏';
+  fitFullscreen();
+}
+fsBtn.onclick=function(){
+  try{
+    if(fsActive()){
+      (document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen).call(document);
+    }else{
+      const el=document.documentElement;
+      (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen).call(el);
+    }
+  }catch(e){}
+};
+['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','resize'].forEach(ev=>document.addEventListener(ev,syncFsUI));
+// Esc 键退出浏览器全屏后同步按钮
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setTimeout(syncFsUI,50);});
+function setMusic(on){
+  musicOn=on;
+  document.getElementById('musicBtn').textContent=on?'🎵 音乐：开':'🎵 音乐：关';
+  if(customAudio){ if(on) customAudio.play().catch(()=>{}); else customAudio.pause(); }
+  else if(on) ensureMusic();
+}
+document.getElementById('musicBtn').onclick=()=>setMusic(!musicOn);
+const trackSelect=document.getElementById('trackSelect');
+TRACKS.forEach((t,i)=>{
+  const o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+t.name;trackSelect.appendChild(o);
+});
+trackSelect.onchange=function(){
+  currentTrack=+this.value;step=0;
+  if(actx) nextNoteTime=actx.currentTime+.05;
+  if(customAudio){customAudio.pause();customAudio=null;setMusic(true);}
+  this.blur();
+};
+document.getElementById('uploadBtn').onclick=()=>document.getElementById('musicFile').click();
+document.getElementById('musicFile').onchange=function(e){
+  const f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  if(customUrl) URL.revokeObjectURL(customUrl);
+  customUrl=URL.createObjectURL(f);
+  customAudio=new Audio(customUrl);
+  customAudio.loop=true;
+  customAudio.volume=.55;
+  setMusic(true);
+  document.getElementById('uploadBtn').textContent='🎧 '+f.name.slice(0,10);
+};
+document.addEventListener('pointerdown',ensureMusic,{once:true});
+document.addEventListener('keydown',ensureMusic,{once:true});
+
+load();
+</script>
+</body>
+</html>
