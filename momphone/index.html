@@ -114,7 +114,7 @@
   <div class="panel">
     <h1>抢回手机</h1>
     <p><b>三层大宅 · 不规则户型图</b>：每层楼是一整张连续的家——大小不一的房间、L 形凹角、家居家具、中央走廊。<b>门是墙上的缺口，走过去就直接进屋</b>，不切画面。</p>
-    <p><b>手机每局随机藏在一间房里，有 NPC 看守</b>。借垃圾桶挡住视线摸过去拿到后，走回 1 楼交给爸爸才算赢。妈妈只有 1 个，其余是<b>六个造型各异的葫芦娃</b>：💪大娃、👁二娃、🛡三娃、🔥四娃、💧五娃、💨六娃，头顶标签会标出各自的<b>专属特性</b>（视野极远 / 烟雾无效 / 警觉暴涨…）。</p>
+    <p><b>手机每局随机藏在一间房里，妈妈会替换该房守卫，近距离守着手机</b>。借垃圾桶挡住视线摸过去拿到后，走回 1 楼交给爸爸才算赢。💪大娃、👁二娃、🛡三娃、🔥四娃、💧五娃、💨六娃<b>全图各只出现一次</b>；其余 NPC 是🐍金蛇精、🦂蝎子精、🦇蝙蝠精、🐸青蛙精、🐛蜈蚣精、🕷蜘蛛精，各有专属造型与特性。</p>
     <p>方向键 / WASD 或右下方向盘移动 · 走过楼梯自动换层 · 靠近爸爸按 E 开商店 · 1~4 用道具 · P 暂停</p>
     <div class="btn" id="startBtn">开始游戏</div>
     <div class="btn ghost hide" id="continueBtn">继续上次进度</div>
@@ -245,6 +245,66 @@ const GOURD_INFO={
   fire:{name:'四娃',speed:1.6,r:3.6,fov:1.3,buff:'四娃·警觉暴涨'},
   water:{name:'五娃',speed:1.25,r:3.8,fov:1.2,buff:'五娃·巡逻范围广'}
 };
+// 葫芦娃反派：独立造型、配色与特性
+const VILLAIN_PAL={
+  snake:{G:'#6fae4e',M:'#d8f06a',H:'#28451f'},
+  scorpion:{G:'#8e4a2f',M:'#ffb03a',H:'#3c1c12'},
+  bat:{G:'#5b4a8a',M:'#c7a6ff',H:'#241a3d'},
+  frog:{G:'#4f9b4a',M:'#bfe86a',H:'#244023'},
+  centipede:{G:'#b64a3a',M:'#ffd05a',H:'#4a1812'},
+  spider:{G:'#4c4f66',M:'#d7d9e8',H:'#20222e'}
+};
+const VILLAIN_SP={
+  snake:[ // 金蛇精：三角蛇头、长身、蛇信
+    '................','......MMMM......','.....MHHHHM.....','....MHHHHHHM....',
+    '...MHHEHHHHHM...','...MHHHHHHHHM...','....MHHHHHHM....','.....MMMMMM.....',
+    '......GGGG......','.....GGGGGG.....','....GGGGGGGG....','...GGGGGGGGGG...',
+    '..GGGGGGGGGGGG..','..GGG.GGGG.GGG..','...G...GG...G...','......M..M......'
+  ],
+  scorpion:[ // 蝎子精：双钳、分节尾、毒刺
+    '................','..M..........M..','.MMM........MMM.','.MGGM......MGGM.',
+    '..GGM.MMMM.GG...','...GGGGGGGGGG...','....GGGGGGGG....','.....GGGGGG.....',
+    '....GGGGGGGG....','....GGGGGGGG....','.....GGGGGG.....','......GGGG......',
+    '.....GGGG.......','....GGGG........','...MMM..........','..M.............'
+  ],
+  bat:[ // 蝙蝠精：展开双翼、尖耳、獠牙
+    '................','..M..........M..','.MMM........MMM.','MMMMM.MMMM.MMMMM',
+    'MGGGMGGGGGGMGGGM','MGGGGGGGGGGGGGGM','.MGGGGGGGGGGGGM.','..MGGGHHHHGGGM..',
+    '...MGHSSSSHGM...','....GSESSESG....','....GSSSSSSG....','.....GSGGGS.....',
+    '......GGGG......','.....GG..GG.....','....M....M......','................'
+  ],
+  frog:[ // 青蛙精：大眼、宽嘴、蹲踞长腿
+    '................','...MM......MM...','..MMMM....MMMM..','..MHHM....MHHM..',
+    '...HHHHHHHHHH...','...HSSSSSSSSH...','..HSSSSSSSSSSH..','..HSESSSSSSESH..',
+    '..HSSSSSSSSSSH..','...HSSSSSSSSH...','....GGGGGGGG....','..GGGGGGGGGGGG..',
+    '.GGGGGGGGGGGGGG.','GGGGGGGGGGGGGGGG','.SSS..SSSS..SSS.','EEE..EEE..EEE...'
+  ],
+  centipede:[ // 蜈蚣精：多节身体、密集步足
+    '................','....MM....MM....','.....MMMMMM.....','....MHHHHHHM....',
+    '...MHSSSSSSHM...','...MHSESSSSHM...','....HSSSSSSH....','.....GGGGGG.....',
+    '..M.GGGGGG.M....','.MMMGGGGGGGMMM..','..M.GGGGGG.M....','.MMMGGGGGGGMMM..',
+    '..M.GGGGGG.M....','.MMMGGGGGGGMMM..','...M.GGGG.M.....','....M.MM.M......'
+  ],
+  spider:[ // 蜘蛛精：八足、圆腹、头饰
+    '................','.......MM.......','......MMMM......','.....MHHHHM.....',
+    '....MHSSSSHM....','....HSESSESH....','....HSSSSSSH....','.....SSSSSS.....',
+    '..M...GGGG...M..','.MMM.GGGGGG.MMM.','..M.GGGGGGGG.M..','...GGGGGGGGGG...',
+    '..GGGGGGGGGGGG..','...GGGGGGGGGG...','..M..GGGGGG..M..','.M....M..M....M.'
+  ]
+};
+const VILLAIN_ICON={snake:'🐍',scorpion:'🦂',bat:'🦇',frog:'🐸',centipede:'🐛',spider:'🕷'};
+const VILLAIN_INFO={
+  snake:{name:'金蛇精',speed:1.35,r:4.4,fov:1.45,buff:'金蛇精·迷魂视野'},
+  scorpion:{name:'蝎子精',speed:2.2,r:3.2,fov:1.2,buff:'蝎子精·突袭加速'},
+  bat:{name:'蝙蝠精',speed:1.8,r:5.8,fov:1.1,buff:'蝙蝠精·远距侦察'},
+  frog:{name:'青蛙精',speed:1.6,r:3.5,fov:1.2,buff:'青蛙精·跳跃巡逻'},
+  centipede:{name:'蜈蚣精',speed:1.5,r:3.8,fov:1.25,buff:'蜈蚣精·警觉暴涨'},
+  spider:{name:'蜘蛛精',speed:1.35,r:4.0,fov:1.3,buff:'蜘蛛精·烟雾免疫'}
+};
+const ENEMY_PAL={...GOURD_PAL,...VILLAIN_PAL};
+const ENEMY_SP={...GOURD_SP,...VILLAIN_SP};
+const ENEMY_ICON={...GOURD_ICON,...VILLAIN_ICON};
+const ENEMY_INFO={...GOURD_INFO,...VILLAIN_INFO};
 function drawSprite(rows,x,y,flip,pal){
   const s=TILE/16, P=pal||COL;
   for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
@@ -316,7 +376,7 @@ function drawStair(px,py,dir){
 
 // ============ 户型：不规则房间（矩形块拼出 L 形/凹角）+ 门 + 走廊 ============
 const ROOM_SHAPES=[
-  {rects:[[1,1,12,7],[1,8,6,12]], door:[3,13],  label:[8,5]},    // 主卧 L形
+  {rects:[[1,1,12,7],[1,8,6,12],[8,9,12,12]], door:[3,13], extraDoors:[[7,10]], label:[8,5]}, // 主卧 + 右侧方形商店间（隔墙开门）
   {rects:[[14,1,21,12]],          door:[17,13], label:[17,10]},   // 书房 长条
   {rects:[[23,1,46,7],[39,8,46,12]],door:[43,13],label:[30,5]},   // 儿童房 L形
   {rects:[[1,18,8,24]],           door:[4,17],  label:[6,22]},    // 卫生间 小
@@ -325,8 +385,8 @@ const ROOM_SHAPES=[
   {rects:[[36,18,46,24],[41,25,46,30]],door:[40,17],label:[44,22]} // 次卧 L形
 ];
 const STAIRS={up:[12,15],down:[36,15]};
-const START=[23,14];
-const DAD={x:30,y:14};
+const START=[11,11]; // 爸爸的方形商店内
+const DAD={x:9,y:10}; // 1楼主卧与书房之间的方形商店间
 const FLOOR_NAMES=['1楼','2楼','3楼'];
 const FLOOR_DATA=[
   {name:'1楼',names:['主卧','书房','儿童房','卫生间','客厅','餐厅','次卧'],
@@ -354,12 +414,18 @@ const FLOOR_DATA=[
          ['table',26,21],['chair',29,21],['cupboard',26,27],
          ['bed',39,20],['wardrobe',43,20],['night',39,23]]}
 ];
-// 每层 7 个房间的 NPC 类型（妈妈只在 1 楼第一个房间）
-const FLOOR_KINDS=[
-  [['mom',null],['gourd','strong'],['gourd','far'],['gourd','fast'],['gourd','water'],['gourd','iron'],['gourd','fire']],
-  [['gourd','far'],['gourd','fast'],['gourd','iron'],['gourd','fire'],['gourd','strong'],['gourd','water'],['gourd','far']],
-  [['gourd','iron'],['gourd','fire'],['gourd','strong'],['gourd','far'],['gourd','water'],['gourd','fast'],['gourd','iron']]
-];
+// 六个葫芦娃全游戏各出现一次；其余房间与走廊全部由反派把守
+const VILLAIN_KINDS=['snake','scorpion','bat','frog','centipede','spider'];
+const GOURD_SLOTS=[{0:'strong',1:'far'},{0:'iron',1:'fire'},{0:'water',1:'fast'}];
+const NPC_PLAN=FLOOR_DATA.map((fd,f)=>{
+  const plan=[];
+  for(let ri=0;ri<7;ri++){
+    const gourd=GOURD_SLOTS[f][ri];
+    plan.push(gourd?['gourd',gourd]:['villain',VILLAIN_KINDS[(f*7+ri)%VILLAIN_KINDS.length]]);
+  }
+  plan.push(['villain',VILLAIN_KINDS[(f*7+7)%VILLAIN_KINDS.length]]); // 走廊
+  return plan;
+});
 const SOFT=new Set(['rug']);
 
 // ============ 生成地板/墙/门（全局共享的户型骨架）============
@@ -369,7 +435,8 @@ function rectCells(a,cb){for(let y=a[1];y<=a[3];y++)for(let x=a[0];x<=a[2];x++)c
   for(let y=14;y<=16;y++)for(let x=1;x<=46;x++){CORRIDOR.add(key(x,y));FLOOR.add(key(x,y));}
   ROOM_SHAPES.forEach((r,i)=>{
     r.rects.forEach(a=>rectCells(a,(x,y)=>{FLOOR.add(key(x,y));ROOMCELL.set(key(x,y),i);}));
-    const dk=key(r.door[0],r.door[1]);DOOR.add(dk);FLOOR.add(dk);CORRIDOR.add(dk);
+    const roomDoors=[r.door,...(r.extraDoors||[])];
+    roomDoors.forEach(d=>{const dk=key(d[0],d[1]);DOOR.add(dk);FLOOR.add(dk);CORRIDOR.add(dk);});
   });
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     if(FLOOR.has(key(x,y)))continue;
@@ -425,8 +492,15 @@ function findRoomPatrolL(ri,furnSet){
   }
   return best;
 }
+function patrolFor(floor,ri,kind){
+  if(ri<0)return [[2,15],[45,15]];
+  const fd=FLOOR_DATA[floor];
+  let path=findRoomPatrol(ri,fd.furnSet);
+  if(kind==='water'||kind==='frog')path=findRoomPatrolL(ri,fd.furnSet)||path;
+  return path;
+}
 function makeNpc(type,kind,path,ri){
-  const info=type==='mom'?{speed:1.3,r:3.4,fov:1.15,buff:null}:GOURD_INFO[kind];
+  const info=type==='mom'?{speed:1.3,r:3.4,fov:1.15,buff:null}:ENEMY_INFO[kind];
   const pts=expandPath(path[0],path[1]);
   const m={type,kind,ri,path:pts,baseSpeed:info.speed,speed:info.speed,
     r:info.r,fov:info.fov,buff:type==='mom'?null:info.buff,nextAt:now()+300,
@@ -435,16 +509,7 @@ function makeNpc(type,kind,path,ri){
 }
 function buildFloor(floor){
   const fd=FLOOR_DATA[floor];
-  const npcs=[];
-  for(let ri=0;ri<7;ri++){
-    const [type,kind]=FLOOR_KINDS[floor][ri];
-    let path=findRoomPatrol(ri,fd.furnSet);
-    if(kind==='water')path=findRoomPatrolL(ri,fd.furnSet)||path; // 五娃·巡逻范围广
-    npcs.push(makeNpc(type,kind,path,ri));
-  }
-  // 走廊六娃
-  const h=makeNpc('gourd','fast',[[2,15],[45,15]],-1);
-  h.buff='六娃·走廊巡逻';npcs.push(h);
+  const npcs=NPC_PLAN[floor].map(([type,kind],i)=>makeNpc(type,kind,patrolFor(floor,i<7?i:-1,kind),i<7?i:-1));
   return {floor,furn:fd.furn,furnSet:fd.furnSet,npcs,bins:new Set(),coins:new Set()};
 }
 const FLOORS=[0,1,2].map(buildFloor);
@@ -483,7 +548,34 @@ function resetNpc(m){
   m.speed=m.baseSpeed*(.9+Math.random()*.2);
   m.alert=0;m.seesPlayer=false;m.dir='down';m.nextAt=now()+300;
 }
+function resetNpcRoster(){
+  FLOORS.forEach((F,f)=>{
+    F.npcs=NPC_PLAN[f].map(([type,kind],i)=>makeNpc(type,kind,patrolFor(f,i<7?i:-1,kind),i<7?i:-1));
+  });
+}
+function placeMomByPhone(){
+  const f=G.phone.f,ri=G.phone.ri,F=FLOORS[f],target=F.npcs[ri];
+  const displaced=target.type==='gourd'?target.kind:null;
+  const mom=makeNpc('mom',null,[target.path[0],target.path[target.path.length-1]],ri);
+  // 让妈妈从离手机最近的巡逻点出发
+  let bi=0,bd=Infinity;
+  target.path.forEach(([x,y],i)=>{const d=Math.abs(x-G.phone.x)+Math.abs(y-G.phone.y);if(d<bd){bd=d;bi=i;}});
+  mom.idx=bi;mom.stepDir=1;mom.x=target.path[bi][0];mom.y=target.path[bi][1];mom.nextAt=now()+300;
+  F.npcs[ri]=mom;
+  // 若手机房原本是某个葫芦娃，保留全图唯一性：把一个反派位换成这个娃
+  if(displaced){
+    let donor=null;
+    outer:for(let df=0;df<FLOORS.length;df++)for(let di=0;di<FLOORS[df].npcs.length;di++){
+      if(FLOORS[df].npcs[di].type==='villain'){donor={df,di};break outer;}
+    }
+    if(donor){
+      const D=FLOORS[donor.df],old=D.npcs[donor.di];
+      D.npcs[donor.di]=makeNpc('gourd',displaced,patrolFor(donor.df,old.ri,displaced),old.ri);
+    }
+  }
+}
 function placePhone(){
+  resetNpcRoster();
   FLOORS.forEach(F=>{F.bins=new Set();F.coins=new Set();F.npcs.forEach(resetNpc);});
   const cand=[];
   for(let f=0;f<3;f++)for(let ri=0;ri<7;ri++){
@@ -492,6 +584,7 @@ function placePhone(){
     for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
       const k=key(x,y);
       if(ROOMCELL.get(k)!==ri||F.furnSet.has(k)||pathCells.has(k))continue;
+      if(f===0&&ri===0&&Math.abs(x-DAD.x)+Math.abs(y-DAD.y)<=2)continue; // 爸爸周围留出交易空间
       let near=false;
       for(const pk of pathCells){const [px,py]=pk.split(',').map(Number);if(Math.abs(px-x)+Math.abs(py-y)<=3){near=true;break;}}
       if(!near)continue;
@@ -522,6 +615,7 @@ function placePhone(){
     const bk=key(pick.x+d[0],pick.y+d[1]);
     if(!pick.F.furnSet.has(bk))pick.F.bins.add(bk);
   }
+  placeMomByPhone();
   FLOORS.forEach(F=>{
     let placed=0;
     for(let y=1;y<ROWS-1&&placed<10;y++)for(let x=1;x<COLS-1&&placed<10;x++){
@@ -632,7 +726,7 @@ function nearDad(){return G.floor===0&&Math.abs(G.player.x-DAD.x)+Math.abs(G.pla
 function interact(){
   if(G.state!=='playing')return;
   if(nearDad()){if(G.hasPhone)levelWin();else openShop();return;}
-  toast('靠近 1 楼走廊的爸爸按 E 开商店 · 走上楼梯换层');
+  toast('靠近 1 楼主卧商店间的爸爸按 E 开商店 · 走上楼梯换层');
 }
 function useItem(i){
   if(G.state!=='playing')return;
@@ -716,7 +810,7 @@ function computeVision(){
       const dist=Math.hypot(dx,dy);
       if(dist>R||dist<0.01)continue;
       if((dx*d[0]+dy*d[1])/dist<Math.cos(m.fov/2))continue;
-      if(losClear(mx,my,x,y,m.kind==='iron')){
+      if(losClear(mx,my,x,y,m.kind==='iron'||m.kind==='spider')){
         const vk=key(x,y);set.add(vk);if(vk===pk)m.seesPlayer=true;
       }
     }
@@ -727,7 +821,7 @@ let lastT=0;
 function update(dt,t){
   const p=G.player;
   G.alertRate=1;
-  for(const m of G.npcs)if(m.kind==='fire'&&G.alert>0)G.alertRate=1.8;
+  for(const m of G.npcs)if((m.kind==='fire'||m.kind==='centipede')&&G.alert>0)G.alertRate=1.8;
   let dir=null;
   if(held.up)dir='up';else if(held.down)dir='down';else if(held.left)dir='left';else if(held.right)dir='right';
   if(dir){
@@ -813,7 +907,7 @@ function drawMini(){
   if(G.floor===0){ctx.fillStyle='#8b4ea8';ctx.fillRect(X+DAD.x*sc-1,Y+DAD.y*sc-1,sc+2,sc+2);}
   if(!G.hasPhone&&G.floor===G.phone.f){ctx.fillStyle='#5fe0e0';ctx.fillRect(X+G.phone.x*sc-1,Y+G.phone.y*sc-1,sc+3,sc+3);}
   G.npcs.forEach(m=>{
-    ctx.fillStyle=m.type==='gourd'?(GOURD_PAL[m.kind]||GOURD_PAL.strong).M:'#ff6b7a';
+    ctx.fillStyle=m.type==='mom'?'#ff6b7a':(ENEMY_PAL[m.kind]||ENEMY_PAL.strong).M;
     ctx.fillRect(X+Math.round(m.x)*sc,Y+Math.round(m.y)*sc,sc,sc);
   });
   G.bins.forEach(k=>{const [x,y]=k.split(',').map(Number);ctx.fillStyle='#6c788a';ctx.fillRect(X+x*sc,Y+y*sc,sc,sc);});
@@ -878,16 +972,16 @@ function draw(t){
   for(const m of G.npcs){
     const px=m.x*TILE-ox,py=m.y*TILE-oy;
     if(px<-TILE||py<-TILE||px>cssW+TILE||py>cssH+TILE)continue;
-    if(m.type==='gourd'){
-      const pal=GOURD_PAL[m.kind]||GOURD_PAL.strong,cx=Math.round(px+16);
+    if(m.type==='gourd'||m.type==='villain'){
+      const pal=ENEMY_PAL[m.kind]||ENEMY_PAL.strong,cx=Math.round(px+16);
       // 专属色脚底光环
       ctx.fillStyle=pal.M;ctx.globalAlpha=.5;
       ctx.beginPath();ctx.ellipse(cx,Math.round(py+29),11,4,0,0,Math.PI*2);ctx.fill();
       ctx.globalAlpha=.95;ctx.strokeStyle=pal.M;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1;
       // 专属造型
-      drawSprite(GOURD_SP[m.kind]||SP.gourd,Math.round(px),Math.round(py),m.dir==='left',pal);
-      const parts=(m.buff||'葫芦娃·?').split('·'),nm=parts[0],trait=parts[1]||'';
-      const icon=GOURD_ICON[m.kind]||'◆';
+      drawSprite(ENEMY_SP[m.kind]||SP.gourd,Math.round(px),Math.round(py),m.dir==='left',pal);
+      const parts=(m.buff||'敌人·?').split('·'),nm=parts[0],trait=parts[1]||'';
+      const icon=ENEMY_ICON[m.kind]||'◆';
       // 头顶特性短标：让每个娃的专属能力看得见
       if(trait){
         ctx.font='9px monospace';ctx.textAlign='center';
