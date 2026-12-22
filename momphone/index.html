@@ -20,7 +20,9 @@
   #alertWrap{flex:1;max-width:230px}
   #alertBar{height:9px;background:#222b3e;border:2px solid #3a4663;border-radius:6px;margin-top:4px;overflow:hidden}
   #alertFill{height:100%;width:0;background:linear-gradient(90deg,#f9c74f,#ff4d6d);transition:width .08s linear}
-  #fsBtn{pointer-events:auto;cursor:pointer}
+  #hudRight{display:flex;gap:6px}
+  #fsBtn,#musicBtn{pointer-events:auto;cursor:pointer}
+  #musicBtn{font-size:12px;padding:5px 7px}
   #floorName{background:linear-gradient(135deg,#3d63a8,#26386a);border-color:#8fb4ff;
     font-size:14px;font-weight:bold;color:#fff;letter-spacing:1px;text-align:center;min-width:120px;
     box-shadow:0 2px 0 #101828}
@@ -86,7 +88,7 @@
   <div class="pill"><span id="hearts">♥♥♥</span> <b id="coins">0</b> 币</div>
   <div id="alertWrap" class="pill" style="text-align:center">警觉 <span id="alertTxt">0%</span><div id="alertBar"><div id="alertFill"></div></div></div>
   <div class="pill" id="floorName"><span class="fnum">1楼</span><span id="phoneHint">📱 信号：?</span></div>
-  <div class="pill" id="fsBtn">⛶ 全屏</div>
+  <div id="hudRight"><div class="pill" id="musicBtn" title="开关背景音乐">🎵 音乐</div><div class="pill" id="fsBtn">⛶ 全屏</div></div>
 </div>
 
 <div id="controls">
@@ -1029,10 +1031,42 @@ function draw(t){
   if(G.hasPhone){const hx=p.x*TILE-ox+12,hy=p.y*TILE-oy-6;ctx.fillStyle='#1b2233';ctx.fillRect(hx-1,hy-1,10,14);ctx.fillStyle='#5fe0e0';ctx.fillRect(hx,hy,8,12);}
   drawMini();
 }
-let actx=null;
+let actx=null,musicGain=null,musicOn=true,nextNoteAt=0,musicStep=0;
+const MELODY=[72,76,79,76,74,77,81,77,72,76,79,84,83,79,76,74,69,72,76,72,71,74,79,74,72,76,79,76,74,71,67,71];
+const BASS=[48,48,53,53,45,45,43,43];
+function initAudio(){
+  if(actx)return;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  actx=new AC();musicGain=actx.createGain();musicGain.gain.value=.22;musicGain.connect(actx.destination);
+  nextNoteAt=actx.currentTime+.05;
+}
+function resumeAudio(){try{initAudio();if(actx&&actx.state==='suspended')actx.resume();}catch(e){}}
+function tone(freq,at,dur,type,vol,music){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,at);
+  g.gain.exponentialRampToValueAtTime(.001,at+dur);
+  o.connect(g);g.connect(music?musicGain:actx.destination);o.start(at);o.stop(at+dur+.02);
+}
+function updateMusic(){
+  if(!actx||!musicOn||G.state!=='playing')return;
+  const beat=60/(G.alert>65?128:112),ahead=actx.currentTime+.15;
+  if(nextNoteAt<actx.currentTime)nextNoteAt=actx.currentTime+.03;
+  while(nextNoteAt<ahead){
+    const n=MELODY[musicStep%MELODY.length],freq=440*Math.pow(2,(n-69)/12);
+    tone(freq,nextNoteAt,beat*.42,'triangle',.12,true);
+    if(musicStep%4===0){const b=BASS[(musicStep/4)%BASS.length];tone(440*Math.pow(2,(b-69)/12),nextNoteAt,beat*.85,'square',.055,true);}
+    if(musicStep%8===4)tone(1568,nextNoteAt,beat*.15,'sine',.035,true);
+    musicStep++;nextNoteAt+=beat/2;
+  }
+}
+function setMusic(on){
+  musicOn=on;if(musicGain)musicGain.gain.setTargetAtTime(on ? .22 : 0,actx.currentTime,.03);
+  $('musicBtn').textContent=on?'🎵 音乐':'🔇 静音';
+  if(on){resumeAudio();nextNoteAt=actx?actx.currentTime+.03:0;}
+}
 function sfx(freq,dur){
   try{
-    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    resumeAudio();if(!actx)return;
     const o=actx.createOscillator(),g=actx.createGain();
     o.type='square';o.frequency.value=freq;
     g.gain.setValueAtTime(0.045,actx.currentTime);
@@ -1044,7 +1078,8 @@ function loop(t){
   requestAnimationFrame(loop);
   const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
   if(t>G.toastUntil)$('toast').classList.remove('show');
-  if(G.state==='playing')update(dt,t);
+  if(G.state==='playing'){update(dt,t);if(musicOn&&musicGain)musicGain.gain.setTargetAtTime(.22,actx.currentTime,.05);updateMusic();}
+  else if(musicGain)musicGain.gain.setTargetAtTime(0,actx.currentTime,.03);
   draw(t);
 }
 requestAnimationFrame(loop);
@@ -1053,12 +1088,12 @@ requestAnimationFrame(loop);
 const saved=loadSave();
 if(saved&&saved.run>1)$('continueBtn').classList.remove('hide');
 $('startBtn').addEventListener('click',()=>{
-  goFullscreen();const s=loadSave();
+  resumeAudio();goFullscreen();const s=loadSave();
   if(s){G.coins=s.coins;G.items=Object.assign({invis:1,speed:0,smoke:0,buster:0},s.items);G.run=s.run||1;}
   newRun();
 });
 $('continueBtn').addEventListener('click',()=>{
-  goFullscreen();const s=loadSave();
+  resumeAudio();goFullscreen();const s=loadSave();
   if(s){G.coins=s.coins;G.items=Object.assign({invis:1,speed:0,smoke:0,buster:0},s.items);G.run=s.run||1;}
   newRun();
 });
@@ -1067,6 +1102,7 @@ $('nextBtn').addEventListener('click',()=>{$('winScreen').classList.add('hide');
 $('retryBtn').addEventListener('click',()=>{$('overScreen').classList.add('hide');newRun();});
 $('resumeBtn').addEventListener('click',()=>{G.state='playing';$('pauseScreen').classList.add('hide');});
 $('pauseRetryBtn').addEventListener('click',()=>newRun());
+$('musicBtn').addEventListener('click',()=>setMusic(!musicOn));
 updateHUD();
 </script>
 </body>
