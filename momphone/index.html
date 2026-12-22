@@ -114,7 +114,7 @@
   <div class="panel">
     <h1>抢回手机</h1>
     <p><b>三层大宅 · 不规则户型图</b>：每层楼是一整张连续的家——大小不一的房间、L 形凹角、家居家具、中央走廊。<b>门是墙上的缺口，走过去就直接进屋</b>，不切画面。</p>
-    <p><b>手机每局随机藏在一间房里，妈妈会替换该房守卫，近距离守着手机</b>。借垃圾桶挡住视线摸过去拿到后，走回 1 楼交给爸爸才算赢。💪大娃、👁二娃、🛡三娃、🔥四娃、💧五娃、💨六娃<b>全图各只出现一次</b>；其余 NPC 是🐍金蛇精、🦂蝎子精、🦇蝙蝠精、🐸青蛙精、🐛蜈蚣精、🕷蜘蛛精，各有专属造型与特性。</p>
+    <p><b>手机每局随机藏在一间房里，妈妈会替换该房守卫，近距离守着手机</b>。借垃圾桶挡住视线摸过去拿到后，走回 1 楼交给爸爸才算赢。💪大娃、👁二娃、🛡三娃、🔥四娃、💧五娃、💨六娃、🏺七娃<b>全图各只出现一次</b>，每局随机分配房间；其余 NPC 是🐍金蛇精、🦂蝎子精、🦇蝙蝠精、🐸青蛙精、🐛蜈蚣精、🕷蜘蛛精，各有专属造型与特性。</p>
     <p>方向键 / WASD 或右下方向盘移动 · 走过楼梯自动换层 · 靠近爸爸按 E 开商店 · 1~4 用道具 · P 暂停</p>
     <div class="btn" id="startBtn">开始游戏</div>
     <div class="btn ghost hide" id="continueBtn">继续上次进度</div>
@@ -195,7 +195,8 @@ const GOURD_PAL={
   iron:{G:'#8b97a8',M:'#dfe9f5',H:'#2b3140'},
   strong:{G:'#e05a3c',M:'#ffd45e',H:'#4a1c12'},
   fire:{G:'#e8503a',M:'#ffb03a',H:'#5a1a10'},
-  water:{G:'#3aa6d8',M:'#a8f0ff',H:'#16344a'}
+  water:{G:'#3aa6d8',M:'#a8f0ff',H:'#16344a'},
+  seven:{G:'#8b4ea8',M:'#ffd45e',H:'#3a1c4a'}
 };
 // 每个葫芦娃专属 16x16 像素造型（G=主体色 M=高光/装饰 H=深色轮廓，由 GOURD_PAL 上色）
 const GOURD_SP={
@@ -234,16 +235,23 @@ const GOURD_SP={
     '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
     '....GGGGGGGG..M.','...GGGGGGGGGG.M.','..GGGGMMMMGGGG..','..M.GGGGGGGG..M.',
     '...GGGGGGGGGG...','...GGGGGGGGG.M..','....SS....SS....','..MMMM....MMMM..'
+  ],
+  seven:[ // 七娃：头顶宝葫芦 + 紫色衣袍 + 双手托葫芦
+    '.......MM.......','......MMMM......','.....MHHHHM.....','....MHHHHHHM....',
+    '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
+    '..M..GGGGGG..M..','.MMMGGGGGGGGMMM.','..MGGGGMMMMGGGM.','...GGGGGGGGGG...',
+    '...GGGGGGGGGG...','....GGGGGGGG....','....SS....SS....','...EEE....EEE...'
   ]
 };
-const GOURD_ICON={strong:'💪',far:'👁',fast:'💨',iron:'🛡',fire:'🔥',water:'💧'};
+const GOURD_ICON={strong:'💪',far:'👁',fast:'💨',iron:'🛡',fire:'🔥',water:'💧',seven:'🏺'};
 const GOURD_INFO={
   strong:{name:'大娃',speed:1.35,r:3.6,fov:1.5,buff:'大娃·视野更广'},
   far:{name:'二娃',speed:1.5,r:5.5,fov:1.25,buff:'二娃·视野极远'},
   fast:{name:'六娃',speed:2.4,r:3.2,fov:1.1,buff:'六娃·身法极快'},
   iron:{name:'三娃',speed:1.4,r:3.8,fov:1.2,buff:'三娃·烟雾无效'},
   fire:{name:'四娃',speed:1.6,r:3.6,fov:1.3,buff:'四娃·警觉暴涨'},
-  water:{name:'五娃',speed:1.25,r:3.8,fov:1.2,buff:'五娃·巡逻范围广'}
+  water:{name:'五娃',speed:1.25,r:3.8,fov:1.2,buff:'五娃·巡逻范围广'},
+  seven:{name:'七娃',speed:1.3,r:2.8,fov:1.2,buff:'七娃·隔墙侦查'}
 };
 // 葫芦娃反派：独立造型、配色与特性
 const VILLAIN_PAL={
@@ -414,18 +422,21 @@ const FLOOR_DATA=[
          ['table',26,21],['chair',29,21],['cupboard',26,27],
          ['bed',39,20],['wardrobe',43,20],['night',39,23]]}
 ];
-// 六个葫芦娃全游戏各出现一次；其余房间与走廊全部由反派把守
+// 七个葫芦娃全游戏各出现一次；每局随机分配到 24 个房间/走廊岗位，其余由反派把守
 const VILLAIN_KINDS=['snake','scorpion','bat','frog','centipede','spider'];
-const GOURD_SLOTS=[{0:'strong',1:'far'},{0:'iron',1:'fire'},{0:'water',1:'fast'}];
-const NPC_PLAN=FLOOR_DATA.map((fd,f)=>{
-  const plan=[];
-  for(let ri=0;ri<7;ri++){
-    const gourd=GOURD_SLOTS[f][ri];
-    plan.push(gourd?['gourd',gourd]:['villain',VILLAIN_KINDS[(f*7+ri)%VILLAIN_KINDS.length]]);
-  }
-  plan.push(['villain',VILLAIN_KINDS[(f*7+7)%VILLAIN_KINDS.length]]); // 走廊
-  return plan;
-});
+const GOURD_KINDS=['strong','far','iron','fire','water','fast','seven'];
+function makeNpcPlan(){
+  const gourdSlots=new Set();
+  while(gourdSlots.size<GOURD_KINDS.length)gourdSlots.add(Math.floor(Math.random()*24));
+  const villains=[...VILLAIN_KINDS,...VILLAIN_KINDS,'snake','scorpion','bat','frog','centipede'];
+  let gi=0;
+  return FLOOR_DATA.map((fd,f)=>Array.from({length:8},(_,i)=>{
+    const slot=f*8+i;
+    if(gourdSlots.has(slot))return ['gourd',GOURD_KINDS[gi++]];
+    return ['villain',villains.splice(Math.floor(Math.random()*villains.length),1)[0]];
+  }));
+}
+let NPC_PLAN=makeNpcPlan();
 const SOFT=new Set(['rug']);
 
 // ============ 生成地板/墙/门（全局共享的户型骨架）============
@@ -549,6 +560,7 @@ function resetNpc(m){
   m.alert=0;m.seesPlayer=false;m.dir='down';m.nextAt=now()+300;
 }
 function resetNpcRoster(){
+  NPC_PLAN=makeNpcPlan();
   FLOORS.forEach((F,f)=>{
     F.npcs=NPC_PLAN[f].map(([type,kind],i)=>makeNpc(type,kind,patrolFor(f,i<7?i:-1,kind),i<7?i:-1));
   });
@@ -786,12 +798,12 @@ function renderShop(){
 }
 
 // ============ 视野与更新 ============
-function losClear(x0,y0,x1,y1,ignoreSmoke){
+function losClear(x0,y0,x1,y1,ignoreSmoke,throughWalls){
   const t=now(),steps=Math.ceil(Math.hypot(x1-x0,y1-y0)*12);
   for(let i=1;i<steps;i++){
     const f=i/steps,x=Math.round(x0+(x1-x0)*f),y=Math.round(y0+(y1-y0)*f);
     if(x<0||y<0)return false;
-    if(WALL.has(key(x,y))||FLOORS[G.floor].furnSet.has(key(x,y))||G.bins.has(key(x,y)))return false;
+    if(!throughWalls&&(WALL.has(key(x,y))||FLOORS[G.floor].furnSet.has(key(x,y))||G.bins.has(key(x,y))))return false;
     if(!ignoreSmoke&&G.smoke.some(s=>s.floor===G.floor&&s.until>t&&s.x===x&&s.y===y))return false;
   }
   return true;
@@ -810,7 +822,7 @@ function computeVision(){
       const dist=Math.hypot(dx,dy);
       if(dist>R||dist<0.01)continue;
       if((dx*d[0]+dy*d[1])/dist<Math.cos(m.fov/2))continue;
-      if(losClear(mx,my,x,y,m.kind==='iron'||m.kind==='spider')){
+      if(losClear(mx,my,x,y,m.kind==='iron'||m.kind==='spider',m.kind==='seven')){
         const vk=key(x,y);set.add(vk);if(vk===pk)m.seesPlayer=true;
       }
     }
