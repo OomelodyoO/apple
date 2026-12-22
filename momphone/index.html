@@ -114,7 +114,7 @@
   <div class="panel">
     <h1>抢回手机</h1>
     <p><b>三层大宅 · 不规则户型图</b>：每层楼是一整张连续的家——大小不一的房间、L 形凹角、家居家具、中央走廊。<b>门是墙上的缺口，走过去就直接进屋</b>，不切画面。</p>
-    <p><b>手机每局随机藏在一间房里，有 NPC 看守</b>。借垃圾桶挡住视线摸过去拿到后，走回 1 楼交给爸爸才算赢。妈妈只有 1 个，其余是<b>六个造型各异的葫芦娃</b>：💪大力娃、👁千里眼、💨快跑娃、🛡铁娃、🔥火娃、💧水娃，头顶标签会标出各自的<b>专属特性</b>（视野极远 / 烟雾无效 / 警觉暴涨…）。</p>
+    <p><b>手机每局随机藏在一间房里，有 NPC 看守</b>。借垃圾桶挡住视线摸过去拿到后，走回 1 楼交给爸爸才算赢。妈妈只有 1 个，其余是<b>六个造型各异的葫芦娃</b>：💪大娃、👁二娃、🛡三娃、🔥四娃、💧五娃、💨六娃，头顶标签会标出各自的<b>专属特性</b>（视野极远 / 烟雾无效 / 警觉暴涨…）。</p>
     <p>方向键 / WASD 或右下方向盘移动 · 走过楼梯自动换层 · 靠近爸爸按 E 开商店 · 1~4 用道具 · P 暂停</p>
     <div class="btn" id="startBtn">开始游戏</div>
     <div class="btn ghost hide" id="continueBtn">继续上次进度</div>
@@ -199,37 +199,37 @@ const GOURD_PAL={
 };
 // 每个葫芦娃专属 16x16 像素造型（G=主体色 M=高光/装饰 H=深色轮廓，由 GOURD_PAL 上色）
 const GOURD_SP={
-  strong:[ // 大力娃：宽肩肌肉、护腕
+  strong:[ // 大娃：宽肩肌肉、护腕
     '................','......MMMM......','.....MHHHHM.....','....HHHHHHHH....',
     '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
     '.GG.GGGGGGGG.GG.','GGGGGGGGGGGGGGGG','GGGGGMMMMMMGGGGG','.GGG.GGGGGG.GGG.',
     '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...EEE....EEE...'
   ],
-  far:[ // 千里眼：横贯望远镜 + 大镜片
+  far:[ // 二娃：横贯望远镜 + 大镜片
     '................','......MMMM......','.....MHHHHM.....','....HHHHHHHH....',
     '....HSSSSSSH....','..MMMMMMMMMMMM..','..MWWEEEEWWWMM..','....HSSSSSSH....',
     '....GGGGGGGG....','...GGGGGGGGGG...','..GGGGGGGGGGGG..','..GGGGMMMMGGGG..',
     '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...EEE....EEE...'
   ],
-  fast:[ // 快跑娃：飘带风痕 + 错开的奔跑腿
+  fast:[ // 六娃：飘带风痕 + 错开的奔跑腿
     '................','......MMMM......','....MMHHHHMM....','...M.HHHHHH.M...',
     '....HSSSSSSH.M..','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS..M..',
     '.MM.GGGGGGGG....','MM.GGGGGGGGGG...','..GGGGGGGGGGGG..','..GGGGMMMMGGGG..',
     '...GGGGGGGGGG...','...GGGGGGGGG....','..SS...SS...MM..','.EEE..EEE..M....'
   ],
-  iron:[ // 铁娃：金属头盔 + 肩甲胸甲 + 铁靴
+  iron:[ // 三娃：金属头盔 + 肩甲胸甲 + 铁靴
     '................','......MMMM......','....MMMMMMMM....','...MMHHHHHHMM...',
     '...MHSSSSSSHM...','...MHSESSSSHM...','...MHSSSSSSHM...','.....SSSSSS.....',
     '...MMGGGGGGMM...','..MMGGGGGGGGMM..','..GGGGMMMMGGGG..','..GGGGGGGGGGGG..',
     '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...MMM....MMM...'
   ],
-  fire:[ // 火娃：头顶火苗 + 两侧火焰 + 胸口火纹
+  fire:[ // 四娃：头顶火苗 + 两侧火焰 + 胸口火纹
     '.....M..M.......','....M.MM.M......','...MMHHHHMM.....','..M.HHHHHHHH.M..',
     '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
     '..M.GGGGGGGG.M..','...GGGGGGGGGG...','..GGGGMMMMGGGG..','..GGMMGGGGMMGG..',
     '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...EEE....EEE...'
   ],
-  water:[ // 水娃：头顶水滴 + 身侧水珠 + 脚下浪花
+  water:[ // 五娃：头顶水滴 + 身侧水珠 + 脚下浪花
     '......MM........','.....MMMM.......','.....MHHM.......','....HHHHHHHH....',
     '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
     '....GGGGGGGG..M.','...GGGGGGGGGG.M.','..GGGGMMMMGGGG..','..M.GGGGGGGG..M.',
@@ -238,12 +238,12 @@ const GOURD_SP={
 };
 const GOURD_ICON={strong:'💪',far:'👁',fast:'💨',iron:'🛡',fire:'🔥',water:'💧'};
 const GOURD_INFO={
-  strong:{name:'大力娃',speed:1.35,r:3.6,fov:1.5,buff:'大力娃·视野更广'},
-  far:{name:'千里眼',speed:1.5,r:5.5,fov:1.25,buff:'千里眼·视野极远'},
-  fast:{name:'快跑娃',speed:2.4,r:3.2,fov:1.1,buff:'快跑娃·移速极快'},
-  iron:{name:'铁娃',speed:1.4,r:3.8,fov:1.2,buff:'铁娃·烟雾无效'},
-  fire:{name:'火娃',speed:1.6,r:3.6,fov:1.3,buff:'火娃·警觉暴涨'},
-  water:{name:'水娃',speed:1.25,r:3.8,fov:1.2,buff:'水娃·巡逻范围广'}
+  strong:{name:'大娃',speed:1.35,r:3.6,fov:1.5,buff:'大娃·视野更广'},
+  far:{name:'二娃',speed:1.5,r:5.5,fov:1.25,buff:'二娃·视野极远'},
+  fast:{name:'六娃',speed:2.4,r:3.2,fov:1.1,buff:'六娃·身法极快'},
+  iron:{name:'三娃',speed:1.4,r:3.8,fov:1.2,buff:'三娃·烟雾无效'},
+  fire:{name:'四娃',speed:1.6,r:3.6,fov:1.3,buff:'四娃·警觉暴涨'},
+  water:{name:'五娃',speed:1.25,r:3.8,fov:1.2,buff:'五娃·巡逻范围广'}
 };
 function drawSprite(rows,x,y,flip,pal){
   const s=TILE/16, P=pal||COL;
@@ -407,7 +407,7 @@ function findRoomPatrol(ri,furnSet){
   }
   return best||[[3,3],[5,3]];
 }
-// 水娃专属：在房间内找覆盖更广的 L 形巡逻路线（逐点校验，保证不撞墙/家具）
+// 五娃专属：在房间内找覆盖更广的 L 形巡逻路线（逐点校验，保证不撞墙/家具）
 function findRoomPatrolL(ri,furnSet){
   const ok=(x,y)=>ROOMCELL.get(key(x,y))===ri&&!furnSet.has(key(x,y));
   let best=null,bestLen=0;
@@ -428,8 +428,10 @@ function findRoomPatrolL(ri,furnSet){
 function makeNpc(type,kind,path,ri){
   const info=type==='mom'?{speed:1.3,r:3.4,fov:1.15,buff:null}:GOURD_INFO[kind];
   const pts=expandPath(path[0],path[1]);
-  return {type,kind,ri,path:pts,idx:0,x:pts[0][0],y:pts[0][1],dir:'down',
-    speed:info.speed,r:info.r,fov:info.fov,buff:type==='mom'?null:info.buff,nextAt:now()+300};
+  const m={type,kind,ri,path:pts,baseSpeed:info.speed,speed:info.speed,
+    r:info.r,fov:info.fov,buff:type==='mom'?null:info.buff,nextAt:now()+300,
+    idx:0,x:pts[0][0],y:pts[0][1],stepDir:1,dir:'down',alert:0,seesPlayer:false};
+  resetNpc(m);return m;
 }
 function buildFloor(floor){
   const fd=FLOOR_DATA[floor];
@@ -437,12 +439,12 @@ function buildFloor(floor){
   for(let ri=0;ri<7;ri++){
     const [type,kind]=FLOOR_KINDS[floor][ri];
     let path=findRoomPatrol(ri,fd.furnSet);
-    if(kind==='water')path=findRoomPatrolL(ri,fd.furnSet)||path; // 水娃·巡逻范围广
+    if(kind==='water')path=findRoomPatrolL(ri,fd.furnSet)||path; // 五娃·巡逻范围广
     npcs.push(makeNpc(type,kind,path,ri));
   }
-  // 走廊快跑娃
+  // 走廊六娃
   const h=makeNpc('gourd','fast',[[2,15],[45,15]],-1);
-  h.buff='快跑娃·走廊巡逻';npcs.push(h);
+  h.buff='六娃·走廊巡逻';npcs.push(h);
   return {floor,furn:fd.furn,furnSet:fd.furnSet,npcs,bins:new Set(),coins:new Set()};
 }
 const FLOORS=[0,1,2].map(buildFloor);
@@ -454,7 +456,8 @@ const G={
   player:{x:START[0],y:START[1],dir:'down',moveAt:0,lastMoveAt:0,invUntil:0,speedUntil:0},
   items:{invis:1,speed:0,smoke:0,buster:0},
   npcs:[],bins:new Set(),coinSet:new Set(),smoke:[],vision:new Set(),
-  busterUntil:0,toastUntil:0,caughtUntil:0,floorLock:0,bannerTimer:0
+  busterUntil:0,toastUntil:0,caughtUntil:0,floorLock:0,bannerTimer:0,
+  safe:{x:START[0],y:START[1],floor:0}
 };
 const SAVE='momphone_save_v5';
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&typeof s.coins==='number')return s;}catch(e){}return null;}
@@ -473,7 +476,13 @@ function bfsReach(F,from,to,extraBlock){
   return false;
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}}
-function resetNpc(m){m.x=m.path[0][0];m.y=m.path[0][1];m.idx=0;m.dir='down';m.nextAt=now()+300;}
+function resetNpc(m){
+  m.idx=Math.floor(Math.random()*m.path.length);
+  m.x=m.path[m.idx][0];m.y=m.path[m.idx][1];
+  m.stepDir=Math.random()<.5?-1:1;
+  m.speed=m.baseSpeed*(.9+Math.random()*.2);
+  m.alert=0;m.seesPlayer=false;m.dir='down';m.nextAt=now()+300;
+}
 function placePhone(){
   FLOORS.forEach(F=>{F.bins=new Set();F.coins=new Set();F.npcs.forEach(resetNpc);});
   const cand=[];
@@ -531,6 +540,7 @@ function newRun(){
   G.busterUntil=0;G.caughtUntil=0;G.floorLock=0;
   placePhone();
   G.floor=0;G.player.x=START[0];G.player.y=START[1];
+  G.safe={x:START[0],y:START[1],floor:0};
   G.player.dir='down';G.player.moveAt=0;G.player.lastMoveAt=0;
   G.player.invUntil=now()+2500;G.player.speedUntil=0;
   syncFloor();hideAll();save();
@@ -582,10 +592,13 @@ function goFullscreen(){
 
 // ============ 动作 ============
 function changeFloor(delta){
-  G.floor+=delta;G.floorLock=now()+600;
+  const nf=G.floor+delta;
+  if(nf<0||nf>2)return;
+  G.floor=nf;G.floorLock=now()+600;
   G.player.x=delta>0?STAIRS.down[0]-1:STAIRS.up[0]+1;
   G.player.y=STAIRS.up[1];
   G.player.invUntil=now()+1000;
+  G.safe={x:G.player.x,y:G.player.y,floor:G.floor};
   syncFloor();sfx(520,.15);
   toast((delta>0?'上楼':'下楼')+' → '+FLOOR_NAMES[G.floor]);
   showBanner(FLOOR_NAMES[G.floor],G.hasPhone?'回 1 楼交给爸爸':'搜这层的房间');
@@ -595,6 +608,8 @@ function tryMove(dx,dy){
   const p=G.player,nx=p.x+dx,ny=p.y+dy;
   if(nx<0||ny<0||nx>=COLS||ny>=ROWS)return;
   const k=key(nx,ny);
+  // 从走廊跨过房门时，记录门外安全点
+  if(DOOR.has(k)&&!ROOMCELL.has(key(p.x,p.y)))G.safe={x:p.x,y:p.y,floor:G.floor};
   if(G.bins.has(k)){
     const bx=nx+dx,by=ny+dy,bk=key(bx,by);
     const phoneHere=!G.hasPhone&&G.floor===G.phone.f&&bk===key(G.phone.x,G.phone.y);
@@ -636,10 +651,16 @@ function caught(){
   let lost=false;
   if(G.hasPhone){G.hasPhone=false;placePhone();lost=true;}
   sfx(120,.3);
-  G.floor=0;G.player.x=START[0];G.player.y=START[1];
+  G.floor=G.safe.floor;G.player.x=G.safe.x;G.player.y=G.safe.y;
+  // 安全点被垃圾桶等占用时，退回本层楼梯口
+  if(blocked(G.player.x,G.player.y)){
+    G.player.x=G.floor===0?START[0]:STAIRS.down[0]-1;
+    G.player.y=G.floor===0?START[1]:STAIRS.up[1];
+    G.safe={x:G.player.x,y:G.player.y,floor:G.floor};
+  }
   G.player.invUntil=now()+2500;syncFloor();
   if(G.hearts<=0){G.state='over';$('overScreen').classList.remove('hide');}
-  else toast('被发现了！退回 1 楼'+(lost?'，手机重新藏起来了！':'')+' 剩余血量 '+G.hearts);
+  else toast('被发现了！退回本层安全点'+(lost?'，手机重新藏起来了！':'')+' 剩余血量 '+G.hearts);
   updateHUD();
 }
 function levelWin(){
@@ -683,7 +704,9 @@ function losClear(x0,y0,x1,y1,ignoreSmoke){
 }
 function computeVision(){
   const set=new Set(),t=now(),mult=t<G.busterUntil?0.5:1;
+  const pk=key(G.player.x,G.player.y);
   for(const m of G.npcs){
+    m.seesPlayer=false;
     const mx=Math.round(m.x),my=Math.round(m.y);
     const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[m.dir];
     const R=m.r*mult;
@@ -693,7 +716,9 @@ function computeVision(){
       const dist=Math.hypot(dx,dy);
       if(dist>R||dist<0.01)continue;
       if((dx*d[0]+dy*d[1])/dist<Math.cos(m.fov/2))continue;
-      if(losClear(mx,my,x,y,m.kind==='iron'))set.add(key(x,y));
+      if(losClear(mx,my,x,y,m.kind==='iron')){
+        const vk=key(x,y);set.add(vk);if(vk===pk)m.seesPlayer=true;
+      }
     }
   }
   return set;
@@ -714,9 +739,11 @@ function update(dt,t){
   }
   for(const m of G.npcs){
     if(t<m.nextAt)continue;
-    const nx=m.path[(m.idx+1)%m.path.length];
-    const dx=nx[0]-m.x,dy=nx[1]-m.y,dist=Math.hypot(dx,dy),step=m.speed*dt;
-    if(dist<=step||dist<0.02){m.x=nx[0];m.y=nx[1];m.idx=(m.idx+1)%m.path.length;}
+    let ni=m.idx+m.stepDir;
+    if(ni<0||ni>=m.path.length){m.stepDir*=-1;ni=m.idx+m.stepDir;}
+    const nx=m.path[ni][0],ny=m.path[ni][1];
+    const dx=nx-m.x,dy=ny-m.y,dist=Math.hypot(dx,dy),step=m.speed*dt;
+    if(dist<=step||dist<0.02){m.x=nx;m.y=ny;m.idx=ni;}
     else{
       if(Math.abs(dx)>Math.abs(dy))m.dir=dx>0?'right':'left';else m.dir=dy>0?'down':'up';
       m.x+=dx/dist*step;m.y+=dy/dist*step;
@@ -724,6 +751,10 @@ function update(dt,t){
     m.nextAt=t+16;
   }
   const vision=computeVision();G.vision=vision;
+  for(const m of G.npcs){
+    if(m.seesPlayer&&t>=p.invUntil)m.alert=Math.min(100,m.alert+dt*55*G.alertRate);
+    else m.alert=Math.max(0,m.alert-dt*30);
+  }
   const spotted=vision.has(key(p.x,p.y))&&t>=p.invUntil;
   const touched=G.npcs.some(m=>Math.round(m.x)===p.x&&Math.round(m.y)===p.y)&&t>=p.invUntil;
   const idle=t-(p.lastMoveAt||0)>800;
@@ -735,15 +766,19 @@ function update(dt,t){
 function updateHUD(){
   $('hearts').textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts));
   $('coins').textContent=G.coins;
-  $('alertTxt').textContent=Math.round(G.alert)+'%';
+  const watcher=G.npcs.find(m=>m.alert>5&&m.seesPlayer)||G.npcs.find(m=>m.alert>5);
+  $('alertTxt').textContent=watcher?((watcher.seesPlayer?'! ':'? ')+(watcher.buff?watcher.buff.split('·')[0]:'妈妈')):Math.round(G.alert)+'%';
   $('alertFill').style.width=G.alert+'%';
   for(let i=0;i<4;i++)$('c'+i).textContent=G.items[['invis','speed','smoke','buster'][i]];
   const ri=ROOMCELL.get(key(G.player.x,G.player.y));
   const place=ri!==undefined?FLOOR_DATA[G.floor].names[ri]:'走廊';
   let hint;
   if(G.hasPhone)hint='📱 已到手 · 回 1 楼';
-  else if(G.floor===G.phone.f)hint='📱 信号强 · '+FLOOR_NAMES[G.floor];
-  else hint='📱 信号：'+(G.phone.f+1)+'楼';
+  else if(G.floor===G.phone.f){
+    const dist=Math.abs(G.player.x-G.phone.x)+Math.abs(G.player.y-G.phone.y);
+    const bars=dist<=6?'▮▮▮▮':dist<=14?'▮▮▮':'▮▮';
+    hint='📱 '+bars+(dist<=10?' · '+FLOOR_DATA[G.floor].names[G.phone.ri]:' · 本层');
+  }else hint='📱 ▮ · '+(G.phone.f+1)+'楼';
   $('floorName').innerHTML='<span class="fnum">'+(G.floor+1)+'楼·'+place+'</span><span id="phoneHint">'+hint+'</span>';
 }
 
@@ -867,6 +902,14 @@ function draw(t){
       ctx.fillStyle='rgba(8,12,22,.85)';ctx.fillRect(cx-Math.round(w/2),Math.round(py-16),w,13);
       ctx.fillStyle='#ffd45e';ctx.fillText(tag,cx,Math.round(py-6));
     }else drawSprite(SP.mom,Math.round(px),Math.round(py),m.dir==='left');
+    // 个人警觉气泡：? 起疑 / ! 已发现
+    if(m.alert>5){
+      const ax=Math.round(px+27),ay=Math.round(py+5);
+      ctx.fillStyle=m.seesPlayer?'#ff4d6d':'#ffd45e';
+      ctx.beginPath();ctx.arc(ax,ay,6,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#0b1020';ctx.font='bold 10px monospace';ctx.textAlign='center';
+      ctx.fillText(m.seesPlayer?'!':'?',ax,ay+3);
+    }
   }
   // 烟雾
   for(const s of G.smoke){if(s.floor!==G.floor)continue;ctx.fillStyle='rgba(200,215,235,.38)';ctx.beginPath();ctx.arc(s.x*TILE-ox+TILE/2,s.y*TILE-oy+TILE/2,TILE*.9,0,Math.PI*2);ctx.fill();}
