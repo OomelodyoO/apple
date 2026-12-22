@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>抢回手机 · 三层大宅</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131c;
+    font-family:ui-monospace,"SFMono-Regular","Courier New",monospace;
+    touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+  canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+    align-items:flex-start;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none;gap:8px}
+  .pill{background:rgba(12,16,28,.82);border:2px solid #3a4663;border-radius:8px;
+    padding:5px 9px;color:#e8eefc;font-size:13px;line-height:1.25;white-space:nowrap;
+    box-shadow:0 2px 0 #0a0d16}
+  .pill b{color:#ffd45e}
+  #hearts{color:#ff5d73;letter-spacing:2px}
+  #alertWrap{flex:1;max-width:230px}
+  #alertBar{height:9px;background:#222b3e;border:2px solid #3a4663;border-radius:6px;margin-top:4px;overflow:hidden}
+  #alertFill{height:100%;width:0;background:linear-gradient(90deg,#f9c74f,#ff4d6d);transition:width .08s linear}
+  #fsBtn{pointer-events:auto;cursor:pointer}
+  #floorName{background:linear-gradient(135deg,#3d63a8,#26386a);border-color:#8fb4ff;
+    font-size:14px;font-weight:bold;color:#fff;letter-spacing:1px;text-align:center;min-width:120px;
+    box-shadow:0 2px 0 #101828}
+  #phoneHint{display:block;color:#5fe0e0;font-size:10px;font-weight:normal;letter-spacing:0;margin-top:2px}
+  #floorBanner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.85);
+    background:rgba(12,18,34,.93);border:3px solid #ffd45e;border-radius:12px;padding:14px 28px;
+    color:#ffd45e;font-size:26px;font-weight:bold;letter-spacing:3px;z-index:8;pointer-events:none;
+    opacity:0;transition:opacity .25s,transform .25s;text-align:center;box-shadow:0 4px 0 #7a4b12;white-space:nowrap}
+  #floorBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #floorBanner .sub{font-size:12px;color:#9ceeff;letter-spacing:1px;margin-top:5px;font-weight:normal}
+  #controls{position:absolute;left:0;right:0;bottom:0;padding:0 14px calc(14px + env(safe-area-inset-bottom));
+    display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  #dpad{position:relative;width:198px;height:198px;pointer-events:auto}
+  .dbtn{position:absolute;width:66px;height:66px;background:rgba(24,32,52,.85);border:3px solid #4a5a80;
+    color:#cfe0ff;font-size:24px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 0 #0a0d16}
+  .dbtn:active{background:#4a5a80;transform:translateY(2px);box-shadow:none}
+  #dU{left:66px;top:0}#dD{left:66px;top:132px}#dL{left:0;top:66px}#dR{left:132px;top:66px}
+  #actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto}
+  #hotbar{display:flex;gap:6px}
+  .item{width:58px;height:58px;border:3px solid #4a5a80;border-radius:12px;background:rgba(24,32,52,.85);
+    color:#fff;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:0 3px 0 #0a0d16;cursor:pointer;text-align:center;line-height:1.1}
+  .item:active{transform:translateY(2px);box-shadow:none}
+  .item .ico{font-size:20px}
+  .item .cnt{color:#ffd45e;font-size:10px}
+  #interact{height:58px;padding:0 20px;border:3px solid #ffd45e;border-radius:12px;
+    background:rgba(60,45,20,.9);color:#ffd45e;font-size:15px;font-weight:bold;box-shadow:0 3px 0 #0a0d16}
+  #interact:active{transform:translateY(2px);box-shadow:none}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(6,9,16,.86);z-index:10;padding:16px}
+  .overlay.hide{display:none}
+  .panel{background:#182238;border:4px solid #4a5a80;border-radius:14px;padding:22px;
+    max-width:560px;width:100%;color:#dce7ff;box-shadow:0 6px 0 #0a0d16;text-align:center;
+    max-height:92vh;overflow:auto}
+  .panel h1{margin:0 0 8px;font-size:32px;color:#ffd45e;letter-spacing:4px;text-shadow:3px 3px 0 #7a4b12}
+  .panel h2{margin:0 0 12px;font-size:21px;color:#ffd45e}
+  .panel p{margin:8px 0;font-size:13px;line-height:1.75;color:#a9bbd8}
+  .btn{display:inline-block;margin:8px 5px 0;padding:11px 22px;background:#ffd45e;color:#1a1305;
+    border:3px solid #fff0b8;border-radius:9px;font-size:15px;font-weight:bold;cursor:pointer;
+    box-shadow:0 4px 0 #8a6414}
+  .btn:active{transform:translateY(3px);box-shadow:none}
+  .btn.ghost{background:#2a3a5a;color:#dce7ff;border-color:#5a7099;box-shadow:0 4px 0 #101728}
+  .shoprow{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:#212e4a;border:2px solid #3a4a6e;border-radius:8px;padding:9px 11px;margin:7px 0;text-align:left}
+  .shoprow .info{flex:1}
+  .shoprow .nm{color:#fff;font-size:14px}
+  .shoprow .ds{color:#8fa6c8;font-size:11px;margin-top:2px}
+  .shoprow button{padding:7px 12px;background:#ffd45e;border:2px solid #fff0b8;border-radius:7px;
+    color:#1a1305;font-weight:bold;cursor:pointer;font-size:12px;white-space:nowrap}
+  #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:rgba(8,12,22,.9);
+    border:2px solid #ffd45e;color:#ffd45e;padding:8px 16px;border-radius:8px;font-size:14px;
+    z-index:9;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center;max-width:90%}
+  #toast.show{opacity:1}
+  #rotate{display:none}
+  @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex;z-index:20}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="pill"><span id="hearts">♥♥♥</span> <b id="coins">0</b> 币</div>
+  <div id="alertWrap" class="pill" style="text-align:center">警觉 <span id="alertTxt">0%</span><div id="alertBar"><div id="alertFill"></div></div></div>
+  <div class="pill" id="floorName"><span class="fnum">1楼</span><span id="phoneHint">📱 信号：?</span></div>
+  <div class="pill" id="fsBtn">⛶ 全屏</div>
+</div>
+
+<div id="controls">
+  <div id="dpad">
+    <div class="dbtn" id="dU" data-dir="up">▲</div>
+    <div class="dbtn" id="dL" data-dir="left">◀</div>
+    <div class="dbtn" id="dR" data-dir="right">▶</div>
+    <div class="dbtn" id="dD" data-dir="down">▼</div>
+  </div>
+  <div id="actions">
+    <div id="hotbar">
+      <div class="item" data-item="0"><span class="ico">🫥</span><span>隐身</span><span class="cnt" id="c0">0</span></div>
+      <div class="item" data-item="1"><span class="ico">👟</span><span>加速</span><span class="cnt" id="c1">0</span></div>
+      <div class="item" data-item="2"><span class="ico">💨</span><span>烟雾</span><span class="cnt" id="c2">0</span></div>
+      <div class="item" data-item="3"><span class="ico">🍐</span><span>克星</span><span class="cnt" id="c3">0</span></div>
+    </div>
+    <div id="interact">E 交谈/商店</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="floorBanner"></div>
+
+<div class="overlay" id="startScreen">
+  <div class="panel">
+    <h1>抢回手机</h1>
+    <p><b>三层大宅 · 不规则户型图</b>：每层楼是一整张连续的家——大小不一的房间、L 形凹角、家居家具、中央走廊。<b>门是墙上的缺口，走过去就直接进屋</b>，不切画面。</p>
+    <p><b>手机每局随机藏在一间房里，有 NPC 看守</b>。借垃圾桶挡住视线摸过去拿到后，走回 1 楼交给爸爸才算赢。妈妈只有 1 个，其余是<b>六个造型各异的葫芦娃</b>：💪大力娃、👁千里眼、💨快跑娃、🛡铁娃、🔥火娃、💧水娃，头顶标签会标出各自的<b>专属特性</b>（视野极远 / 烟雾无效 / 警觉暴涨…）。</p>
+    <p>方向键 / WASD 或右下方向盘移动 · 走过楼梯自动换层 · 靠近爸爸按 E 开商店 · 1~4 用道具 · P 暂停</p>
+    <div class="btn" id="startBtn">开始游戏</div>
+    <div class="btn ghost hide" id="continueBtn">继续上次进度</div>
+  </div>
+</div>
+
+<div class="overlay hide" id="shopScreen"><div class="panel"><h2>🏪 爸爸的小卖部</h2><p id="shopCoins"></p><div id="shopList"></div><div class="btn" id="shopClose">离开商店</div></div></div>
+<div class="overlay hide" id="winScreen"><div class="panel"><h2>📱 交到爸爸手上！</h2><p id="winText"></p><div class="btn" id="nextBtn">再来一局</div></div></div>
+<div class="overlay hide" id="overScreen"><div class="panel"><h2>💀 被抓个正着</h2><p>血量耗尽了。重新找手机吧！</p><div class="btn" id="retryBtn">重新挑战</div></div></div>
+<div class="overlay hide" id="pauseScreen"><div class="panel"><h2>⏸ 暂停</h2><p>方向键/WASD 移动 · 走过楼梯换层 · 靠近爸爸按 E · 1~4 道具 · P 暂停</p><div class="btn" id="resumeBtn">继续游戏</div><div class="btn ghost" id="pauseRetryBtn">重开本局</div></div></div>
+<div class="overlay hide" id="rotate"><div class="panel"><h2>🔄 请横屏游玩</h2><p>把手机横过来，体验完整的大宅地图。</p></div></div>
+
+<script>
+"use strict";
+// ============ 基础 ============
+const TILE=32, COLS=48, ROWS=32;
+const cvs=document.getElementById('game'), ctx=cvs.getContext('2d');
+let dpr=1, cssW=800, cssH=480;
+const cam={x:0,y:0};
+const $=id=>document.getElementById(id);
+const now=()=>performance.now();
+const key=(x,y)=>x+','+y;
+const DIRS=[[0,1],[0,-1],[1,0],[-1,0]];
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  cssW=window.innerWidth; cssH=window.innerHeight;
+  cvs.width=Math.round(cssW*dpr); cvs.height=Math.round(cssH*dpr);
+  cvs.style.width=cssW+'px'; cvs.style.height=cssH+'px';
+}
+window.addEventListener('resize',resize); resize();
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+// ============ 像素精灵 ============
+const SP={
+  kid:[
+    '................','....HHHHHHHH....','...HHHHHHHHHH...','...HSSSSSSH.....',
+    '...HSSSSSSH.....','...HSESSSSH.....','...HSSSSSSH.....','....SSSSSS......',
+    '....TTTTTT......','..TTTTTTTTTT....','..TTTTTTTTTT....','...TTTTTTTT.....',
+    '....PPPPPP......','....PP..PP......','....PP..PP......','...WW....WW.....'
+  ],
+  mom:[
+    '................','......HHHH......','.....HHHHHH.....','....HHHHHHHH....',
+    '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
+    '....DDDDDDDD....','...DDDDDDDDDD...','..DDDDDDDDDDDD..','..DDDDDDDDDDDD..',
+    '...DDDDDDDDDD...','...DDDDDDDDDD...','....SS....SS....','...EEE....EEE...'
+  ],
+  dad:[
+    '................','....HHHHHHHH....','...HHHHHHHHHH...','...HSSSSSSH.....',
+    '...HGGGGSSH.....','...HGEGESSH.....','...HGGGGSSH.....','....SSSSSS......',
+    '....BBBBBB......','..BBBBBBBBBB....','..BBBBBBBBBB....','...BBBBBBBB.....',
+    '....PPPPPP......','....PP..PP......','....PP..PP......','...WW....WW.....'
+  ],
+  phone:[
+    '................','................','.....KKKKKK.....','....KCCCCCCK....',
+    '....KCWWWWCK....','....KCWCCWCK....','....KCWWWWCK....','....KCWCCWCK....',
+    '....KCCCCCCK....','....KCCCCCCK....','....KKKKKKKK....','....K.KK.K......',
+    '................','................','................','................'
+  ],
+  coin:[
+    '................','................','.....YYYYYY.....','....YWWWWWWY....',
+    '...YWYYYYYYWY...','...YWYOOOOYWY...','...YWYOOOOYWY...','...YWYYYYYYWY...',
+    '....YWWWWWWY....','.....YYYYYY.....','................','................',
+    '................','................','................','................'
+  ],
+  gourd:[
+    '................','......MMMM......','.....MHHHHM.....','....HHHHHHHH....',
+    '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
+    '....GGGGGGGG....','...GGGGGGGGGG...','..GGGGGGGGGGGG..','..GGGGMMMMGGGG..',
+    '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...EEE....EEE...'
+  ]
+};
+const COL={H:'#4a2c1a',S:'#f2c39a',E:'#20232e',T:'#39b8d6',P:'#2b3e7a',W:'#e8eefc',
+  D:'#8b4ea8',G:'#c9d6e8',B:'#3f72c9',L:'#e8b76a',C:'#5fe0e0',K:'#1b2233',
+  Y:'#ffd45e',O:'#c98a18'};
+const GOURD_PAL={
+  far:{G:'#d4b13c',M:'#7cf0a8',H:'#4a3410'},
+  fast:{G:'#3f8fd6',M:'#9ceeff',H:'#1b3350'},
+  iron:{G:'#8b97a8',M:'#dfe9f5',H:'#2b3140'},
+  strong:{G:'#e05a3c',M:'#ffd45e',H:'#4a1c12'},
+  fire:{G:'#e8503a',M:'#ffb03a',H:'#5a1a10'},
+  water:{G:'#3aa6d8',M:'#a8f0ff',H:'#16344a'}
+};
+// 每个葫芦娃专属 16x16 像素造型（G=主体色 M=高光/装饰 H=深色轮廓，由 GOURD_PAL 上色）
+const GOURD_SP={
+  strong:[ // 大力娃：宽肩肌肉、护腕
+    '................','......MMMM......','.....MHHHHM.....','....HHHHHHHH....',
+    '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
+    '.GG.GGGGGGGG.GG.','GGGGGGGGGGGGGGGG','GGGGGMMMMMMGGGGG','.GGG.GGGGGG.GGG.',
+    '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...EEE....EEE...'
+  ],
+  far:[ // 千里眼：横贯望远镜 + 大镜片
+    '................','......MMMM......','.....MHHHHM.....','....HHHHHHHH....',
+    '....HSSSSSSH....','..MMMMMMMMMMMM..','..MWWEEEEWWWMM..','....HSSSSSSH....',
+    '....GGGGGGGG....','...GGGGGGGGGG...','..GGGGGGGGGGGG..','..GGGGMMMMGGGG..',
+    '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...EEE....EEE...'
+  ],
+  fast:[ // 快跑娃：飘带风痕 + 错开的奔跑腿
+    '................','......MMMM......','....MMHHHHMM....','...M.HHHHHH.M...',
+    '....HSSSSSSH.M..','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS..M..',
+    '.MM.GGGGGGGG....','MM.GGGGGGGGGG...','..GGGGGGGGGGGG..','..GGGGMMMMGGGG..',
+    '...GGGGGGGGGG...','...GGGGGGGGG....','..SS...SS...MM..','.EEE..EEE..M....'
+  ],
+  iron:[ // 铁娃：金属头盔 + 肩甲胸甲 + 铁靴
+    '................','......MMMM......','....MMMMMMMM....','...MMHHHHHHMM...',
+    '...MHSSSSSSHM...','...MHSESSSSHM...','...MHSSSSSSHM...','.....SSSSSS.....',
+    '...MMGGGGGGMM...','..MMGGGGGGGGMM..','..GGGGMMMMGGGG..','..GGGGGGGGGGGG..',
+    '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...MMM....MMM...'
+  ],
+  fire:[ // 火娃：头顶火苗 + 两侧火焰 + 胸口火纹
+    '.....M..M.......','....M.MM.M......','...MMHHHHMM.....','..M.HHHHHHHH.M..',
+    '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
+    '..M.GGGGGGGG.M..','...GGGGGGGGGG...','..GGGGMMMMGGGG..','..GGMMGGGGMMGG..',
+    '...GGGGGGGGGG...','...GGGGGGGGGG...','....SS....SS....','...EEE....EEE...'
+  ],
+  water:[ // 水娃：头顶水滴 + 身侧水珠 + 脚下浪花
+    '......MM........','.....MMMM.......','.....MHHM.......','....HHHHHHHH....',
+    '....HSSSSSSH....','....HSESSSSH....','....HSSSSSSH....','.....SSSSSS.....',
+    '....GGGGGGGG..M.','...GGGGGGGGGG.M.','..GGGGMMMMGGGG..','..M.GGGGGGGG..M.',
+    '...GGGGGGGGGG...','...GGGGGGGGG.M..','....SS....SS....','..MMMM....MMMM..'
+  ]
+};
+const GOURD_ICON={strong:'💪',far:'👁',fast:'💨',iron:'🛡',fire:'🔥',water:'💧'};
+const GOURD_INFO={
+  strong:{name:'大力娃',speed:1.35,r:3.6,fov:1.5,buff:'大力娃·视野更广'},
+  far:{name:'千里眼',speed:1.5,r:5.5,fov:1.25,buff:'千里眼·视野极远'},
+  fast:{name:'快跑娃',speed:2.4,r:3.2,fov:1.1,buff:'快跑娃·移速极快'},
+  iron:{name:'铁娃',speed:1.4,r:3.8,fov:1.2,buff:'铁娃·烟雾无效'},
+  fire:{name:'火娃',speed:1.6,r:3.6,fov:1.3,buff:'火娃·警觉暴涨'},
+  water:{name:'水娃',speed:1.25,r:3.8,fov:1.2,buff:'水娃·巡逻范围广'}
+};
+function drawSprite(rows,x,y,flip,pal){
+  const s=TILE/16, P=pal||COL;
+  for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
+    const ch=rows[r][c], col=P[ch]||COL[ch];
+    if(ch==='.'||!col)continue;
+    const cx=flip?15-c:c;
+    ctx.fillStyle=col;
+    ctx.fillRect(Math.round(x+cx*s),Math.round(y+r*s),Math.ceil(s),Math.ceil(s));
+  }
+}
+function drawFurniture(type,px,py){
+  const s=2;
+  const f=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(px+x*s,py+y*s,w*s,h*s);};
+  switch(type){
+    case 'sofa':f(1,8,14,7,'#7a4a8c');f(1,5,14,4,'#9a5fb0');f(0,7,2,8,'#5a3670');f(14,7,2,8,'#5a3670');f(3,9,10,2,'#b57ac9');break;
+    case 'bed':f(1,6,14,9,'#8b5a3c');f(2,7,12,7,'#dfe6f2');f(2,7,4,3,'#fff');f(3,4,9,2,'#b8c6dc');break;
+    case 'table':f(2,5,12,3,'#a06a3c');f(3,8,2,5,'#704a28');f(11,8,2,5,'#704a28');break;
+    case 'tv':f(1,4,14,9,'#2b3448');f(3,6,10,5,'#5fe0e0');f(7,13,2,2,'#8b97a8');break;
+    case 'wardrobe':f(1,2,14,13,'#9a6a3c');f(2,3,12,11,'#b98a55');f(7,3,1,11,'#6a4528');f(5,7,1,2,'#e8cf8a');f(9,7,1,2,'#e8cf8a');break;
+    case 'plant':f(6,9,4,5,'#8a5a34');f(4,3,8,6,'#3f9e5a');f(6,1,4,4,'#6ed47a');break;
+    case 'lamp':f(6,10,4,4,'#c9a83c');f(5,4,6,5,'#ffd45e');f(7,0,2,4,'#8a7230');break;
+    case 'fridge':f(3,2,10,13,'#dfe6f2');f(11,5,1,4,'#7a879b');f(4,8,8,1,'#aab6c8');break;
+    case 'chair':f(4,8,8,2,'#a06a3c');f(4,3,2,6,'#704a28');f(10,3,2,6,'#704a28');break;
+    case 'rug':f(1,4,14,8,'#8b3a4a');f(3,6,10,4,'#c25b6c');break;
+    case 'crib':f(1,6,14,8,'#a06a3c');f(2,8,12,4,'#e8eefc');f(3,7,2,5,'#704a28');f(13,7,2,5,'#704a28');break;
+    case 'nightstand':case 'night':f(3,5,10,9,'#a87444');f(4,6,8,3,'#c99a63');f(4,9,8,1,'#6a4528');f(7,7,2,1,'#e8cf8a');break;
+    case 'coffee':f(2,7,12,2,'#a06a3c');f(3,9,2,3,'#704a28');f(11,9,2,3,'#704a28');f(6,5,4,2,'#c96b5a');break;
+    case 'fishtank':f(2,4,12,10,'#2b3448');f(3,5,10,8,'#3aa6d8');f(5,7,3,2,'#ff9a3c');f(10,9,2,2,'#ffd45e');f(6,3,4,1,'#8b97a8');break;
+    case 'washer':f(2,2,12,13,'#dfe6f2');f(4,4,8,8,'#aab6c8');f(6,6,4,4,'#e8eefc');f(10,3,2,2,'#5fe0e0');break;
+    case 'mirror':f(4,1,8,14,'#8a5a34');f(5,2,6,12,'#9ceeff');f(6,3,2,8,'#dff6ff');break;
+    case 'chest':case 'toychest':case 'box':f(1,6,14,8,'#a87444');f(2,7,12,2,'#c99a63');f(2,10,12,2,'#c99a63');f(7,7,2,1,'#e8cf8a');f(7,10,2,1,'#e8cf8a');break;
+    case 'desk':f(1,6,14,3,'#a87444');f(2,9,2,5,'#704a28');f(12,9,2,5,'#704a28');f(4,7,8,1,'#c99a63');break;
+    case 'cabinet':case 'cupboard':f(1,2,14,13,'#8a5a34');f(2,3,12,5,'#b98a55');f(2,9,12,5,'#b98a55');f(7,3,1,11,'#5a3a20');break;
+    case 'toilet':f(5,4,6,11,'#e8ecef');f(3,10,10,4,'#dfe6f2');f(5,11,6,2,'#cfd8de');break;
+    case 'bathtub':f(1,5,14,9,'#e3e9ed');f(3,7,10,5,'#bcd6e6');f(2,5,12,2,'#e8eefc');break;
+    case 'sink':f(3,6,10,8,'#cfd6dc');f(5,8,6,4,'#9fb0bd');f(7,5,2,2,'#8a949e');break;
+    default:f(2,6,12,4,'#b08a5c');
+  }
+}
+function drawBin(px,py,seed){
+  const cloth=['#e05a3c','#3f8fd6','#ffd45e','#7cf0a8','#d78ac0','#f2c39a','#9a6a3c'];
+  const r=n=>((seed>>>(n*3))%cloth.length);
+  ctx.fillStyle='#39414f';ctx.fillRect(px+2,py+3,28,4);
+  ctx.fillStyle='#4b5566';ctx.fillRect(px+3,py+2,26,3);
+  ctx.fillStyle='#1c222e';ctx.fillRect(px+5,py+7,22,5);
+  ctx.fillStyle=cloth[r(1)];ctx.fillRect(px+7,py+5,8,6);
+  ctx.fillStyle=cloth[r(2)];ctx.fillRect(px+15,py+4,9,7);
+  ctx.fillStyle=cloth[r(3)];ctx.fillRect(px+11,py+6,7,5);
+  ctx.fillStyle=cloth[r(4)];ctx.fillRect(px+5,py+9,6,3);
+  ctx.fillStyle='#525d6d';ctx.fillRect(px+6,py+11,20,17);
+  ctx.fillStyle='#6c788a';ctx.fillRect(px+9,py+11,15,17);
+  ctx.fillStyle='#45505f';ctx.fillRect(px+9,py+11,3,17);
+  for(let i=0;i<3;i++){ctx.fillStyle='#5a6676';ctx.fillRect(px+13+i*4,py+12,2,15);}
+  ctx.fillStyle='#7c8899';ctx.fillRect(px+5,py+10,22,3);
+  ctx.fillStyle='#39414f';ctx.fillRect(px+7,py+27,18,2);
+}
+function drawDoor(px,py){
+  ctx.fillStyle='#6b4224';ctx.fillRect(px+2,py,28,32);
+  ctx.fillStyle='#8a5a34';ctx.fillRect(px+4,py+2,24,30);
+  ctx.fillStyle='#3a2412';ctx.fillRect(px+7,py+4,18,26);
+  ctx.fillStyle='#ffd45e';ctx.fillRect(px+19,py+17,3,3);
+}
+function drawStair(px,py,dir){
+  ctx.fillStyle='#4a5774';ctx.fillRect(px+2,py+2,28,28);
+  for(let i=0;i<3;i++){ctx.fillStyle=i%2?'#9ab0d0':'#758ab0';ctx.fillRect(px+4+i*2,py+6+i*7,24-i*4,5);}
+  ctx.fillStyle='#ffe08a';ctx.font='bold 12px monospace';ctx.textAlign='center';
+  ctx.fillText(dir==='up'?'↑':'↓',px+16,py+30);
+}
+
+// ============ 户型：不规则房间（矩形块拼出 L 形/凹角）+ 门 + 走廊 ============
+const ROOM_SHAPES=[
+  {rects:[[1,1,12,7],[1,8,6,12]], door:[3,13],  label:[8,5]},    // 主卧 L形
+  {rects:[[14,1,21,12]],          door:[17,13], label:[17,10]},   // 书房 长条
+  {rects:[[23,1,46,7],[39,8,46,12]],door:[43,13],label:[30,5]},   // 儿童房 L形
+  {rects:[[1,18,8,24]],           door:[4,17],  label:[6,22]},    // 卫生间 小
+  {rects:[[10,18,20,24],[10,25,14,30]],door:[15,17],label:[17,22]},// 客厅 大L形
+  {rects:[[22,18,34,25],[22,26,28,30]],door:[28,17],label:[31,23]},// 餐厅 L形
+  {rects:[[36,18,46,24],[41,25,46,30]],door:[40,17],label:[44,22]} // 次卧 L形
+];
+const STAIRS={up:[12,15],down:[36,15]};
+const START=[23,14];
+const DAD={x:30,y:14};
+const FLOOR_NAMES=['1楼','2楼','3楼'];
+const FLOOR_DATA=[
+  {name:'1楼',names:['主卧','书房','儿童房','卫生间','客厅','餐厅','次卧'],
+   furn:[['bed',3,3],['night',5,3],['wardrobe',9,3],['rug',3,9],
+         ['desk',16,3],['cabinet',19,3],['chair',16,7],
+         ['bed',26,3],['toychest',30,3],['rug',42,9],
+         ['toilet',3,20],['bathtub',6,20],['sink',3,23],
+         ['sofa',12,20],['coffee',15,20],['tv',12,23],['rug',11,27],
+         ['table',26,21],['chair',29,21],['cupboard',26,24],
+         ['bed',39,20],['wardrobe',43,20],['night',39,23]]},
+  {name:'2楼',names:['主卧','客房','画室','浴室','客厅','餐厅','儿童房'],
+   furn:[['bed',3,3],['wardrobe',9,3],['night',5,3],['rug',3,9],
+         ['bed',16,3],['desk',19,8],['rug',16,10],
+         ['desk',26,3],['cabinet',30,3],['chair',26,7],
+         ['bathtub',3,20],['toilet',6,20],['sink',3,23],
+         ['sofa',12,20],['tv',12,23],['rug',15,21],
+         ['table',26,21],['chair',29,21],['cupboard',26,24],
+         ['bed',39,20],['toychest',43,20],['rug',42,27]]},
+  {name:'3楼',names:['主人套房','书房','阁楼','浴室','大客厅','茶室','客房'],
+   furn:[['bed',3,3],['night',5,3],['wardrobe',9,3],['rug',3,9],
+         ['desk',16,3],['cabinet',19,3],['chair',16,8],
+         ['box',26,3],['box',30,3],['cabinet',42,9],
+         ['bathtub',3,20],['sink',6,20],['toilet',3,23],
+         ['sofa',12,20],['coffee',15,20],['tv',12,23],['rug',11,27],
+         ['table',26,21],['chair',29,21],['cupboard',26,27],
+         ['bed',39,20],['wardrobe',43,20],['night',39,23]]}
+];
+// 每层 7 个房间的 NPC 类型（妈妈只在 1 楼第一个房间）
+const FLOOR_KINDS=[
+  [['mom',null],['gourd','strong'],['gourd','far'],['gourd','fast'],['gourd','water'],['gourd','iron'],['gourd','fire']],
+  [['gourd','far'],['gourd','fast'],['gourd','iron'],['gourd','fire'],['gourd','strong'],['gourd','water'],['gourd','far']],
+  [['gourd','iron'],['gourd','fire'],['gourd','strong'],['gourd','far'],['gourd','water'],['gourd','fast'],['gourd','iron']]
+];
+const SOFT=new Set(['rug']);
+
+// ============ 生成地板/墙/门（全局共享的户型骨架）============
+const FLOOR=new Set(),WALL=new Set(),DOOR=new Set(),ROOMCELL=new Map(),CORRIDOR=new Set();
+function rectCells(a,cb){for(let y=a[1];y<=a[3];y++)for(let x=a[0];x<=a[2];x++)cb(x,y);}
+(function buildMap(){
+  for(let y=14;y<=16;y++)for(let x=1;x<=46;x++){CORRIDOR.add(key(x,y));FLOOR.add(key(x,y));}
+  ROOM_SHAPES.forEach((r,i)=>{
+    r.rects.forEach(a=>rectCells(a,(x,y)=>{FLOOR.add(key(x,y));ROOMCELL.set(key(x,y),i);}));
+    const dk=key(r.door[0],r.door[1]);DOOR.add(dk);FLOOR.add(dk);CORRIDOR.add(dk);
+  });
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    if(FLOOR.has(key(x,y)))continue;
+    for(const [dx,dy] of DIRS){if(FLOOR.has(key(x+dx,y+dy))){WALL.add(key(x,y));break;}}
+  }
+  FLOOR_DATA.forEach(fd=>{fd.furnSet=new Set(fd.furn.filter(f=>!SOFT.has(f[0])).map(f=>key(f[1],f[2])));});
+})();
+
+// ============ 每层场景：NPC 巡逻 + 垃圾桶 + 金币 ============
+function expandPath(a,b){
+  const out=[];let x=a[0],y=a[1];out.push([x,y]);
+  while(x!==b[0]||y!==b[1]){if(x!==b[0])x+=Math.sign(b[0]-x);else y+=Math.sign(b[1]-y);out.push([x,y]);}
+  out.push([b[0],b[1]]);
+  return out;
+}
+// 在房间 ri 内找一条不撞墙/家具的最长直线巡逻路径
+function findRoomPatrol(ri,furnSet){
+  const ok=(x,y)=>ROOMCELL.get(key(x,y))===ri&&!furnSet.has(key(x,y));
+  let best=null,bestLen=0;
+  for(let y=1;y<ROWS-1;y++){
+    let s=-1;
+    for(let x=1;x<COLS-1;x++){
+      if(ok(x,y)){if(s<0)s=x;}
+      else if(s>=0){const l=x-s;if(l>bestLen&&l>=3){bestLen=l;best=[[s,y],[x-1,y]];}s=-1;}
+    }
+    if(s>=0){const l=(COLS-1)-s;if(l>bestLen&&l>=3){bestLen=l;best=[[s,y],[COLS-2,y]];}}
+  }
+  for(let x=1;x<COLS-1;x++){
+    let s=-1;
+    for(let y=1;y<ROWS-1;y++){
+      if(ok(x,y)){if(s<0)s=y;}
+      else if(s>=0){const l=y-s;if(l>bestLen&&l>=3){bestLen=l;best=[[x,s],[x,y-1]];}s=-1;}
+    }
+    if(s>=0){const l=(ROWS-1)-s;if(l>bestLen&&l>=3){bestLen=l;best=[[x,s],[x,ROWS-2]];}}
+  }
+  return best||[[3,3],[5,3]];
+}
+// 水娃专属：在房间内找覆盖更广的 L 形巡逻路线（逐点校验，保证不撞墙/家具）
+function findRoomPatrolL(ri,furnSet){
+  const ok=(x,y)=>ROOMCELL.get(key(x,y))===ri&&!furnSet.has(key(x,y));
+  let best=null,bestLen=0;
+  for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
+    if(!ok(x,y))continue;
+    let xe=x;while(xe+1<COLS-1&&ok(xe+1,y))xe++;
+    if(xe-x<2)continue;
+    for(const sgn of [1,-1]){
+      let ye=y;while(ye+sgn>0&&ye+sgn<ROWS-1&&ok(xe,ye+sgn))ye+=sgn;
+      if(Math.abs(ye-y)<2)continue;
+      const pts=expandPath([x,y],[xe,ye]);
+      if(pts.length<=bestLen||!pts.every(p=>ok(p[0],p[1])))continue;
+      bestLen=pts.length;best=[[x,y],[xe,ye]];
+    }
+  }
+  return best;
+}
+function makeNpc(type,kind,path,ri){
+  const info=type==='mom'?{speed:1.3,r:3.4,fov:1.15,buff:null}:GOURD_INFO[kind];
+  const pts=expandPath(path[0],path[1]);
+  return {type,kind,ri,path:pts,idx:0,x:pts[0][0],y:pts[0][1],dir:'down',
+    speed:info.speed,r:info.r,fov:info.fov,buff:type==='mom'?null:info.buff,nextAt:now()+300};
+}
+function buildFloor(floor){
+  const fd=FLOOR_DATA[floor];
+  const npcs=[];
+  for(let ri=0;ri<7;ri++){
+    const [type,kind]=FLOOR_KINDS[floor][ri];
+    let path=findRoomPatrol(ri,fd.furnSet);
+    if(kind==='water')path=findRoomPatrolL(ri,fd.furnSet)||path; // 水娃·巡逻范围广
+    npcs.push(makeNpc(type,kind,path,ri));
+  }
+  // 走廊快跑娃
+  const h=makeNpc('gourd','fast',[[2,15],[45,15]],-1);
+  h.buff='快跑娃·走廊巡逻';npcs.push(h);
+  return {floor,furn:fd.furn,furnSet:fd.furnSet,npcs,bins:new Set(),coins:new Set()};
+}
+const FLOORS=[0,1,2].map(buildFloor);
+
+// ============ 状态 ============
+const G={
+  state:'start',floor:0,run:1,coins:0,hearts:3,alert:0,alertRate:1,
+  hasPhone:false,phone:{f:0,ri:0,x:0,y:0},
+  player:{x:START[0],y:START[1],dir:'down',moveAt:0,lastMoveAt:0,invUntil:0,speedUntil:0},
+  items:{invis:1,speed:0,smoke:0,buster:0},
+  npcs:[],bins:new Set(),coinSet:new Set(),smoke:[],vision:new Set(),
+  busterUntil:0,toastUntil:0,caughtUntil:0,floorLock:0,bannerTimer:0
+};
+const SAVE='momphone_save_v5';
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&typeof s.coins==='number')return s;}catch(e){}return null;}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({coins:G.coins,items:G.items,run:G.run}));}catch(e){}}
+function blocked(x,y){
+  const k=key(x,y),F=FLOORS[G.floor];
+  return !FLOOR.has(k)||WALL.has(k)||F.furnSet.has(k)||F.bins.has(k);
+}
+function bfsReach(F,from,to,extraBlock){
+  const q=[[from[0],from[1]]],seen=new Set([key(from[0],from[1])]);
+  while(q.length){const [x,y]=q.shift();if(x===to[0]&&y===to[1])return true;
+    for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy,k=key(nx,ny);
+      if(nx<0||ny<0||nx>=COLS||ny>=ROWS||WALL.has(k)||F.furnSet.has(k)||F.bins.has(k)
+        ||(extraBlock&&extraBlock.has(k))||seen.has(k))continue;
+      seen.add(k);q.push([nx,ny]);}}
+  return false;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}}
+function resetNpc(m){m.x=m.path[0][0];m.y=m.path[0][1];m.idx=0;m.dir='down';m.nextAt=now()+300;}
+function placePhone(){
+  FLOORS.forEach(F=>{F.bins=new Set();F.coins=new Set();F.npcs.forEach(resetNpc);});
+  const cand=[];
+  for(let f=0;f<3;f++)for(let ri=0;ri<7;ri++){
+    const F=FLOORS[f],npc=F.npcs[ri];
+    const pathCells=new Set(npc.path.map(p=>key(p[0],p[1])));
+    for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){
+      const k=key(x,y);
+      if(ROOMCELL.get(k)!==ri||F.furnSet.has(k)||pathCells.has(k))continue;
+      let near=false;
+      for(const pk of pathCells){const [px,py]=pk.split(',').map(Number);if(Math.abs(px-x)+Math.abs(py-y)<=3){near=true;break;}}
+      if(!near)continue;
+      const free=DIRS.filter(([dx,dy])=>{
+        const nx=x+dx,ny=y+dy,nk=key(nx,ny);
+        return ROOMCELL.get(nk)===ri&&!F.furnSet.has(nk)&&!pathCells.has(nk);
+      });
+      if(free.length>=4)cand.push({f,ri,x,y,free,F});
+    }
+  }
+  shuffle(cand);
+  let pick=null,openDir=null;
+  for(const c of cand){
+    for(const od of c.free){
+      const trial=new Set();
+      for(const d of c.free){if(d===od)continue;const bk=key(c.x+d[0],c.y+d[1]);if(!c.F.furnSet.has(bk))trial.add(bk);}
+      if(bfsReach(c.F,ROOM_SHAPES[c.ri].door,[c.x,c.y],trial)){pick=c;openDir=od;break;}
+    }
+    if(pick)break;
+  }
+  if(!pick){ // 兜底：房间0 内部空地
+    const F=FLOORS[0];pick={f:0,ri:0,x:3,y:5,free:DIRS.slice(),F};openDir=DIRS[0];
+    F.bins=new Set();
+  }
+  G.phone={f:pick.f,ri:pick.ri,x:pick.x,y:pick.y};
+  for(const d of pick.free){
+    if(d===openDir)continue;
+    const bk=key(pick.x+d[0],pick.y+d[1]);
+    if(!pick.F.furnSet.has(bk))pick.F.bins.add(bk);
+  }
+  FLOORS.forEach(F=>{
+    let placed=0;
+    for(let y=1;y<ROWS-1&&placed<10;y++)for(let x=1;x<COLS-1&&placed<10;x++){
+      const k=key(x,y);
+      if(!FLOOR.has(k)||WALL.has(k)||F.furnSet.has(k)||F.bins.has(k))continue;
+      if(Math.random()<0.014){F.coins.add(k);placed++;}
+    }
+  });
+}
+function syncFloor(){
+  const F=FLOORS[G.floor];
+  G.npcs=F.npcs;G.bins=F.bins;G.coinSet=F.coins;
+}
+function newRun(){
+  G.state='playing';G.hearts=3;G.alert=0;G.hasPhone=false;G.smoke=[];
+  G.busterUntil=0;G.caughtUntil=0;G.floorLock=0;
+  placePhone();
+  G.floor=0;G.player.x=START[0];G.player.y=START[1];
+  G.player.dir='down';G.player.moveAt=0;G.player.lastMoveAt=0;
+  G.player.invUntil=now()+2500;G.player.speedUntil=0;
+  syncFloor();hideAll();save();
+  toast('第 '+G.run+' 局 · 手机藏在某层的房间里');
+  showBanner('1楼','走进房间搜，小心巡逻的葫芦娃');
+  updateHUD();
+}
+function hideAll(){['startScreen','shopScreen','winScreen','overScreen','pauseScreen'].forEach(id=>$(id).classList.add('hide'));}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');G.toastUntil=now()+2300;}
+function showBanner(title,sub){
+  const b=$('floorBanner');
+  b.innerHTML='<div>'+title+'</div><div class="sub">'+sub+'</div>';
+  b.classList.add('show');
+  clearTimeout(G.bannerTimer);
+  G.bannerTimer=setTimeout(()=>b.classList.remove('show'),1900);
+}
+
+// ============ 输入（方向键 / WASD / 屏幕方向盘，按住连续走）============
+const held={up:false,down:false,left:false,right:false};
+const KEYMAP={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+window.addEventListener('keydown',e=>{
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(KEYMAP[k]){held[KEYMAP[k]]=true;e.preventDefault();}
+  if(k==='e'||k==='E'){interact();e.preventDefault();}
+  if(k>='1'&&k<='4'){useItem(+k-1);e.preventDefault();}
+  if(k==='p'||k==='P'){togglePause();e.preventDefault();}
+  if(k==='Escape'&&(G.state==='shop'||G.state==='pause')){hideAll();G.state='playing';}
+});
+window.addEventListener('keyup',e=>{
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(KEYMAP[k])held[KEYMAP[k]]=false;
+});
+document.querySelectorAll('.dbtn').forEach(b=>{
+  const dir=b.dataset.dir;
+  const on=e=>{e.preventDefault();held[dir]=true;};
+  const off=e=>{e.preventDefault();held[dir]=false;};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);
+  b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);
+});
+$('interact').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
+document.querySelectorAll('.item').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();useItem(+el.dataset.item);}));
+$('fsBtn').addEventListener('pointerdown',e=>{e.preventDefault();goFullscreen();});
+function goFullscreen(){
+  try{
+    if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});
+    if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});
+  }catch(e){}
+}
+
+// ============ 动作 ============
+function changeFloor(delta){
+  G.floor+=delta;G.floorLock=now()+600;
+  G.player.x=delta>0?STAIRS.down[0]-1:STAIRS.up[0]+1;
+  G.player.y=STAIRS.up[1];
+  G.player.invUntil=now()+1000;
+  syncFloor();sfx(520,.15);
+  toast((delta>0?'上楼':'下楼')+' → '+FLOOR_NAMES[G.floor]);
+  showBanner(FLOOR_NAMES[G.floor],G.hasPhone?'回 1 楼交给爸爸':'搜这层的房间');
+  updateHUD();
+}
+function tryMove(dx,dy){
+  const p=G.player,nx=p.x+dx,ny=p.y+dy;
+  if(nx<0||ny<0||nx>=COLS||ny>=ROWS)return;
+  const k=key(nx,ny);
+  if(G.bins.has(k)){
+    const bx=nx+dx,by=ny+dy,bk=key(bx,by);
+    const phoneHere=!G.hasPhone&&G.floor===G.phone.f&&bk===key(G.phone.x,G.phone.y);
+    const doorCell=DOOR.has(bk);
+    if(!blocked(bx,by)&&!phoneHere&&!doorCell){G.bins.delete(k);G.bins.add(bk);p.x=nx;p.y=ny;sfx(180,.06);}
+    else sfx(90,.05);
+  }else if(!blocked(nx,ny)){p.x=nx;p.y=ny;}
+  if(G.coinSet.has(key(p.x,p.y))){G.coinSet.delete(key(p.x,p.y));G.coins+=10;sfx(880,.12);toast('+10 金币！');save();}
+  if(!G.hasPhone&&G.floor===G.phone.f&&p.x===G.phone.x&&p.y===G.phone.y){
+    G.hasPhone=true;sfx(980,.2);toast('手机到手！回 1 楼交给爸爸');updateHUD();
+    showBanner('📱 手机到手','回 1 楼找爸爸');
+  }
+  if(G.hasPhone&&G.floor===0&&Math.abs(p.x-DAD.x)+Math.abs(p.y-DAD.y)<=1)levelWin();
+  if(now()>G.floorLock){
+    if(p.x===STAIRS.up[0]&&p.y===STAIRS.up[1]&&G.floor<2){changeFloor(1);return;}
+    if(p.x===STAIRS.down[0]&&p.y===STAIRS.down[1]&&G.floor>0){changeFloor(-1);return;}
+  }
+}
+function nearDad(){return G.floor===0&&Math.abs(G.player.x-DAD.x)+Math.abs(G.player.y-DAD.y)<=1;}
+function interact(){
+  if(G.state!=='playing')return;
+  if(nearDad()){if(G.hasPhone)levelWin();else openShop();return;}
+  toast('靠近 1 楼走廊的爸爸按 E 开商店 · 走上楼梯换层');
+}
+function useItem(i){
+  if(G.state!=='playing')return;
+  const names=['invis','speed','smoke','buster'],it=names[i],t=now();
+  if(G.items[it]<=0){toast('没有这个道具，去找爸爸买吧');return;}
+  G.items[it]--;
+  if(it==='invis'){G.player.invUntil=t+8000;toast('隐身 8 秒！');}
+  if(it==='speed'){G.player.speedUntil=t+15000;toast('加速 15 秒！');}
+  if(it==='smoke'){G.smoke.push({x:G.player.x,y:G.player.y,floor:G.floor,until:t+7000});toast('烟雾弹！');}
+  if(it==='buster'){G.busterUntil=t+15000;toast('葫芦娃克星！视野减半 15 秒');}
+  sfx(660,.1);updateHUD();save();
+}
+function caught(){
+  if(now()<G.caughtUntil)return;
+  G.caughtUntil=now()+1200;G.hearts--;G.alert=0;
+  let lost=false;
+  if(G.hasPhone){G.hasPhone=false;placePhone();lost=true;}
+  sfx(120,.3);
+  G.floor=0;G.player.x=START[0];G.player.y=START[1];
+  G.player.invUntil=now()+2500;syncFloor();
+  if(G.hearts<=0){G.state='over';$('overScreen').classList.remove('hide');}
+  else toast('被发现了！退回 1 楼'+(lost?'，手机重新藏起来了！':'')+' 剩余血量 '+G.hearts);
+  updateHUD();
+}
+function levelWin(){
+  if(G.state!=='playing')return;
+  G.state='win';G.coins+=60;G.run++;save();sfx(1040,.2);
+  $('winText').textContent='手机安全交差！本局奖励 60 金币，当前共 '+G.coins+' 金币。下一局手机会重新随机藏匿。';
+  $('winScreen').classList.remove('hide');
+}
+function togglePause(){
+  if(G.state==='playing'){G.state='pause';$('pauseScreen').classList.remove('hide');}
+  else if(G.state==='pause'){G.state='playing';$('pauseScreen').classList.add('hide');}
+}
+const GOODS=[
+  {k:'invis',name:'🫥 隐身药水',desc:'8 秒内不会被视野发现',price:30},
+  {k:'speed',name:'👟 加速鞋',desc:'15 秒内移动更快',price:25},
+  {k:'smoke',name:'💨 烟雾弹',desc:'7 秒视野遮挡',price:20},
+  {k:'buster',name:'🍐 葫芦娃克星',desc:'15 秒内视野减半',price:60}
+];
+function openShop(){G.state='shop';$('shopScreen').classList.remove('hide');renderShop();}
+function renderShop(){
+  $('shopCoins').textContent='你的金币：'+G.coins;
+  $('shopList').innerHTML=GOODS.map(g=>'<div class="shoprow"><div class="info"><div class="nm">'+g.name+
+    '</div><div class="ds">'+g.desc+' · 拥有 '+G.items[g.k]+'</div></div><button data-buy="'+g.k+'" '+
+    (G.coins<g.price?'disabled':'')+'>'+g.price+' 币</button></div>').join('');
+  $('shopList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    const g=GOODS.find(x=>x.k===b.dataset.buy);
+    if(G.coins>=g.price){G.coins-=g.price;G.items[g.k]++;sfx(760,.1);save();renderShop();updateHUD();}
+  }));
+}
+
+// ============ 视野与更新 ============
+function losClear(x0,y0,x1,y1,ignoreSmoke){
+  const t=now(),steps=Math.ceil(Math.hypot(x1-x0,y1-y0)*12);
+  for(let i=1;i<steps;i++){
+    const f=i/steps,x=Math.round(x0+(x1-x0)*f),y=Math.round(y0+(y1-y0)*f);
+    if(x<0||y<0)return false;
+    if(WALL.has(key(x,y))||FLOORS[G.floor].furnSet.has(key(x,y))||G.bins.has(key(x,y)))return false;
+    if(!ignoreSmoke&&G.smoke.some(s=>s.floor===G.floor&&s.until>t&&s.x===x&&s.y===y))return false;
+  }
+  return true;
+}
+function computeVision(){
+  const set=new Set(),t=now(),mult=t<G.busterUntil?0.5:1;
+  for(const m of G.npcs){
+    const mx=Math.round(m.x),my=Math.round(m.y);
+    const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[m.dir];
+    const R=m.r*mult;
+    for(let dy=-Math.ceil(R);dy<=Math.ceil(R);dy++)for(let dx=-Math.ceil(R);dx<=Math.ceil(R);dx++){
+      const x=mx+dx,y=my+dy;
+      if(x<0||y<0||x>=COLS||y>=ROWS)continue;
+      const dist=Math.hypot(dx,dy);
+      if(dist>R||dist<0.01)continue;
+      if((dx*d[0]+dy*d[1])/dist<Math.cos(m.fov/2))continue;
+      if(losClear(mx,my,x,y,m.kind==='iron'))set.add(key(x,y));
+    }
+  }
+  return set;
+}
+let lastT=0;
+function update(dt,t){
+  const p=G.player;
+  G.alertRate=1;
+  for(const m of G.npcs)if(m.kind==='fire'&&G.alert>0)G.alertRate=1.8;
+  let dir=null;
+  if(held.up)dir='up';else if(held.down)dir='down';else if(held.left)dir='left';else if(held.right)dir='right';
+  if(dir){
+    p.dir=dir;
+    const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];
+    const pushing=G.bins.has(key(p.x+d[0],p.y+d[1]));
+    const interval=t<p.speedUntil?95:(pushing?280:155);
+    if(t>=p.moveAt){p.moveAt=t+interval;p.lastMoveAt=t;tryMove(d[0],d[1]);}
+  }
+  for(const m of G.npcs){
+    if(t<m.nextAt)continue;
+    const nx=m.path[(m.idx+1)%m.path.length];
+    const dx=nx[0]-m.x,dy=nx[1]-m.y,dist=Math.hypot(dx,dy),step=m.speed*dt;
+    if(dist<=step||dist<0.02){m.x=nx[0];m.y=nx[1];m.idx=(m.idx+1)%m.path.length;}
+    else{
+      if(Math.abs(dx)>Math.abs(dy))m.dir=dx>0?'right':'left';else m.dir=dy>0?'down':'up';
+      m.x+=dx/dist*step;m.y+=dy/dist*step;
+    }
+    m.nextAt=t+16;
+  }
+  const vision=computeVision();G.vision=vision;
+  const spotted=vision.has(key(p.x,p.y))&&t>=p.invUntil;
+  const touched=G.npcs.some(m=>Math.round(m.x)===p.x&&Math.round(m.y)===p.y)&&t>=p.invUntil;
+  const idle=t-(p.lastMoveAt||0)>800;
+  if(spotted||touched){G.alert=Math.min(100,G.alert+dt*(touched?55:28)*G.alertRate);if(G.alert>=100)caught();}
+  else G.alert=Math.max(0,G.alert-dt*(idle?38:24));
+  G.smoke=G.smoke.filter(s=>s.until>t);
+  updateHUD();
+}
+function updateHUD(){
+  $('hearts').textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts));
+  $('coins').textContent=G.coins;
+  $('alertTxt').textContent=Math.round(G.alert)+'%';
+  $('alertFill').style.width=G.alert+'%';
+  for(let i=0;i<4;i++)$('c'+i).textContent=G.items[['invis','speed','smoke','buster'][i]];
+  const ri=ROOMCELL.get(key(G.player.x,G.player.y));
+  const place=ri!==undefined?FLOOR_DATA[G.floor].names[ri]:'走廊';
+  let hint;
+  if(G.hasPhone)hint='📱 已到手 · 回 1 楼';
+  else if(G.floor===G.phone.f)hint='📱 信号强 · '+FLOOR_NAMES[G.floor];
+  else hint='📱 信号：'+(G.phone.f+1)+'楼';
+  $('floorName').innerHTML='<span class="fnum">'+(G.floor+1)+'楼·'+place+'</span><span id="phoneHint">'+hint+'</span>';
+}
+
+// ============ 渲染 ============
+function drawFloor(tx,ty,px,py){
+  const ri=ROOMCELL.get(key(tx,ty));
+  const cor=CORRIDOR.has(key(tx,ty));
+  ctx.fillStyle=ri!==undefined?'#e8e0cf':(cor?'#8b5a48':'#d3ccbb');
+  if(cor&&!DOOR.has(key(tx,ty)))ctx.fillStyle=(tx+ty)%2?'#8b5a48':'#855445';
+  ctx.fillRect(px,py,TILE,TILE);
+  ctx.strokeStyle=ri!==undefined?'#d5cbb4':'rgba(60,30,20,.12)';ctx.lineWidth=1;
+  ctx.strokeRect(px+.5,py+.5,TILE-1,TILE-1);
+  if(cor){ctx.strokeStyle='rgba(230,200,150,.18)';ctx.strokeRect(px+3.5,py+3.5,TILE-7,TILE-7);}
+  else if((tx+ty)%3===0){ctx.fillStyle='rgba(120,100,75,.07)';ctx.fillRect(px+6,py+6,3,3);}
+}
+function drawWall(px,py){
+  ctx.fillStyle='#4b5872';ctx.fillRect(px,py,TILE,TILE);
+  ctx.fillStyle='#5e6e8c';ctx.fillRect(px+1,py+1,TILE-2,13);
+  ctx.fillStyle='#3b465e';ctx.fillRect(px+1,py+16,TILE-2,14);
+  ctx.fillStyle='#2c3449';
+  ctx.fillRect(px+1,py+14,TILE-2,2);ctx.fillRect(px+15,py+1,2,14);ctx.fillRect(px+7,py+16,2,14);
+}
+function drawMini(){
+  const sc=2,mw=COLS*sc,mh=ROWS*sc,X=cssW-mw-12,Y=62;
+  ctx.fillStyle='rgba(8,12,22,.85)';ctx.fillRect(X-5,Y-5,mw+10,mh+10);
+  ctx.strokeStyle='#4a5d86';ctx.lineWidth=2;ctx.strokeRect(X-5,Y-5,mw+10,mh+10);
+  ctx.fillStyle='#c9c2b0';FLOOR.forEach(k=>{const [x,y]=k.split(',').map(Number);ctx.fillRect(X+x*sc,Y+y*sc,sc,sc);});
+  ctx.fillStyle='#3a4050';WALL.forEach(k=>{const [x,y]=k.split(',').map(Number);ctx.fillRect(X+x*sc,Y+y*sc,sc,sc);});
+  ctx.fillStyle='#b9833f';DOOR.forEach(k=>{const [x,y]=k.split(',').map(Number);ctx.fillRect(X+x*sc,Y+y*sc,sc,sc);});
+  ctx.fillStyle='#ffd45e';ctx.fillRect(X+STAIRS.up[0]*sc,Y+STAIRS.up[1]*sc,sc+2,sc+2);
+  ctx.fillRect(X+STAIRS.down[0]*sc,Y+STAIRS.down[1]*sc,sc+2,sc+2);
+  if(G.floor===0){ctx.fillStyle='#8b4ea8';ctx.fillRect(X+DAD.x*sc-1,Y+DAD.y*sc-1,sc+2,sc+2);}
+  if(!G.hasPhone&&G.floor===G.phone.f){ctx.fillStyle='#5fe0e0';ctx.fillRect(X+G.phone.x*sc-1,Y+G.phone.y*sc-1,sc+3,sc+3);}
+  G.npcs.forEach(m=>{
+    ctx.fillStyle=m.type==='gourd'?(GOURD_PAL[m.kind]||GOURD_PAL.strong).M:'#ff6b7a';
+    ctx.fillRect(X+Math.round(m.x)*sc,Y+Math.round(m.y)*sc,sc,sc);
+  });
+  G.bins.forEach(k=>{const [x,y]=k.split(',').map(Number);ctx.fillStyle='#6c788a';ctx.fillRect(X+x*sc,Y+y*sc,sc,sc);});
+  ctx.fillStyle='#fff';ctx.fillRect(X+G.player.x*sc-2,Y+G.player.y*sc-2,sc+4,sc+4);
+}
+function draw(t){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#10131c';ctx.fillRect(0,0,cssW,cssH);
+  if(G.state==='start')return;
+  const p=G.player;
+  const targetX=p.x*TILE+TILE/2-cssW/2,targetY=p.y*TILE+TILE/2-cssH/2;
+  cam.x+=(targetX-cam.x)*0.18;cam.y+=(targetY-cam.y)*0.18;
+  const mapW=COLS*TILE,mapH=ROWS*TILE;
+  const maxX=mapW-cssW,maxY=mapH-cssH;
+  cam.x=maxX>0?clamp(cam.x,0,maxX):maxX/2;
+  cam.y=maxY>0?clamp(cam.y,0,maxY):maxY/2;
+  const ox=Math.round(cam.x),oy=Math.round(cam.y);
+  const x0=Math.max(0,Math.floor(ox/TILE)-1),x1=Math.min(COLS-1,Math.ceil((ox+cssW)/TILE)+1);
+  const y0=Math.max(0,Math.floor(oy/TILE)-1),y1=Math.min(ROWS-1,Math.ceil((oy+cssH)/TILE)+1);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)drawFloor(tx,ty,tx*TILE-ox,ty*TILE-oy);
+  // 视野
+  const vision=G.vision||new Set();
+  ctx.fillStyle='rgba(255,70,90,.30)';
+  for(const k of vision){const [x,y]=k.split(',').map(Number);if(x<x0||x>x1||y<y0||y>y1)continue;ctx.fillRect(x*TILE-ox,y*TILE-oy,TILE,TILE);}
+  ctx.strokeStyle='rgba(255,110,120,.45)';ctx.lineWidth=1;
+  for(const k of vision){const [x,y]=k.split(',').map(Number);if(x<x0||x>x1||y<y0||y>y1)continue;ctx.strokeRect(x*TILE-ox+.5,y*TILE-oy+.5,TILE-1,TILE-1);}
+  // 墙
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(WALL.has(key(tx,ty)))drawWall(tx*TILE-ox,ty*TILE-oy);
+  // 房间名
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  ROOM_SHAPES.forEach((r,i)=>{
+    const cx=r.label[0]*TILE+TILE/2-ox,cy=r.label[1]*TILE+TILE/2-oy;
+    if(cx<-60||cx>cssW+60||cy<-30||cy>cssH+30)return;
+    const nm=FLOOR_DATA[G.floor].names[i],w=ctx.measureText(nm).width+12;
+    ctx.fillStyle='rgba(90,80,65,.12)';ctx.fillRect(cx-w/2,cy-9,w,18);
+    ctx.fillStyle='rgba(70,60,45,.55)';ctx.fillText(nm,cx,cy+4);
+  });
+  // 家具：地毯先画（软），再画硬家具
+  const F=FLOORS[G.floor];
+  F.furn.filter(f=>SOFT.has(f[0])).forEach(f=>{if(f[1]>=x0&&f[1]<=x1&&f[2]>=y0&&f[2]<=y1)drawFurniture(f[0],f[1]*TILE-ox,f[2]*TILE-oy);});
+  F.furn.filter(f=>!SOFT.has(f[0])).forEach(f=>{if(f[1]>=x0&&f[1]<=x1&&f[2]>=y0&&f[2]<=y1)drawFurniture(f[0],f[1]*TILE-ox,f[2]*TILE-oy);});
+  // 门
+  DOOR.forEach(k=>{const [x,y]=k.split(',').map(Number);if(x>=x0&&x<=x1&&y>=y0&&y<=y1)drawDoor(x*TILE-ox,y*TILE-oy);});
+  // 楼梯
+  if(G.floor<2)drawStair(STAIRS.up[0]*TILE-ox,STAIRS.up[1]*TILE-oy,'up');
+  if(G.floor>0)drawStair(STAIRS.down[0]*TILE-ox,STAIRS.down[1]*TILE-oy,'down');
+  // 金币
+  const bob=Math.sin(t/250)*2;
+  G.coinSet.forEach(k=>{const [x,y]=k.split(',').map(Number);if(x>=x0&&x<=x1&&y>=y0&&y<=y1)drawSprite(SP.coin,x*TILE-ox,y*TILE-oy+bob,false);});
+  // 垃圾桶
+  G.bins.forEach(k=>{const [x,y]=k.split(',').map(Number);if(x>=x0&&x<=x1&&y>=y0&&y<=y1)drawBin(x*TILE-ox,y*TILE-oy,((x*73856093)^(y*19349663))>>>0);});
+  // 手机
+  if(!G.hasPhone&&G.floor===G.phone.f){
+    const pg=0.5+0.5*Math.sin(t/300);
+    ctx.fillStyle='rgba(95,224,224,'+(0.12+pg*0.18)+')';
+    ctx.fillRect(G.phone.x*TILE-ox-4,G.phone.y*TILE-oy-4,TILE+8,TILE+8);
+    drawSprite(SP.phone,G.phone.x*TILE-ox,G.phone.y*TILE-oy,false);
+  }
+  // 爸爸
+  if(G.floor===0)drawSprite(SP.dad,DAD.x*TILE-ox,DAD.y*TILE-oy,false);
+  // NPC
+  for(const m of G.npcs){
+    const px=m.x*TILE-ox,py=m.y*TILE-oy;
+    if(px<-TILE||py<-TILE||px>cssW+TILE||py>cssH+TILE)continue;
+    if(m.type==='gourd'){
+      const pal=GOURD_PAL[m.kind]||GOURD_PAL.strong,cx=Math.round(px+16);
+      // 专属色脚底光环
+      ctx.fillStyle=pal.M;ctx.globalAlpha=.5;
+      ctx.beginPath();ctx.ellipse(cx,Math.round(py+29),11,4,0,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=.95;ctx.strokeStyle=pal.M;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1;
+      // 专属造型
+      drawSprite(GOURD_SP[m.kind]||SP.gourd,Math.round(px),Math.round(py),m.dir==='left',pal);
+      const parts=(m.buff||'葫芦娃·?').split('·'),nm=parts[0],trait=parts[1]||'';
+      const icon=GOURD_ICON[m.kind]||'◆';
+      // 头顶特性短标：让每个娃的专属能力看得见
+      if(trait){
+        ctx.font='9px monospace';ctx.textAlign='center';
+        const tw=ctx.measureText(trait).width+8;
+        ctx.fillStyle='rgba(8,12,22,.8)';ctx.fillRect(cx-Math.round(tw/2),Math.round(py-30),tw,12);
+        ctx.fillStyle=pal.M;ctx.fillText(trait,cx,Math.round(py-21));
+      }
+      // 名字 + 专属符号
+      const tag=icon+' '+nm;
+      ctx.font='10px monospace';ctx.textAlign='center';
+      const w=ctx.measureText(tag).width+8;
+      ctx.fillStyle='rgba(8,12,22,.85)';ctx.fillRect(cx-Math.round(w/2),Math.round(py-16),w,13);
+      ctx.fillStyle='#ffd45e';ctx.fillText(tag,cx,Math.round(py-6));
+    }else drawSprite(SP.mom,Math.round(px),Math.round(py),m.dir==='left');
+  }
+  // 烟雾
+  for(const s of G.smoke){if(s.floor!==G.floor)continue;ctx.fillStyle='rgba(200,215,235,.38)';ctx.beginPath();ctx.arc(s.x*TILE-ox+TILE/2,s.y*TILE-oy+TILE/2,TILE*.9,0,Math.PI*2);ctx.fill();}
+  // 玩家
+  ctx.fillStyle='rgba(255,220,110,.5)';ctx.beginPath();ctx.arc(p.x*TILE-ox+TILE/2,p.y*TILE-oy+TILE/2,13,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x*TILE-ox+TILE/2,p.y*TILE-oy+TILE/2,12,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=t<p.invUntil?(0.35+0.25*Math.sin(t/120)):1;
+  drawSprite(SP.kid,p.x*TILE-ox,p.y*TILE-oy,p.dir==='left');
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('你',p.x*TILE-ox+TILE/2,p.y*TILE-oy-4);
+  if(G.hasPhone){const hx=p.x*TILE-ox+12,hy=p.y*TILE-oy-6;ctx.fillStyle='#1b2233';ctx.fillRect(hx-1,hy-1,10,14);ctx.fillStyle='#5fe0e0';ctx.fillRect(hx,hy,8,12);}
+  drawMini();
+}
+let actx=null;
+function sfx(freq,dur){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.type='square';o.frequency.value=freq;
+    g.gain.setValueAtTime(0.045,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+dur);
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+function loop(t){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
+  if(t>G.toastUntil)$('toast').classList.remove('show');
+  if(G.state==='playing')update(dt,t);
+  draw(t);
+}
+requestAnimationFrame(loop);
+
+// ============ 界面 ============
+const saved=loadSave();
+if(saved&&saved.run>1)$('continueBtn').classList.remove('hide');
+$('startBtn').addEventListener('click',()=>{
+  goFullscreen();const s=loadSave();
+  if(s){G.coins=s.coins;G.items=Object.assign({invis:1,speed:0,smoke:0,buster:0},s.items);G.run=s.run||1;}
+  newRun();
+});
+$('continueBtn').addEventListener('click',()=>{
+  goFullscreen();const s=loadSave();
+  if(s){G.coins=s.coins;G.items=Object.assign({invis:1,speed:0,smoke:0,buster:0},s.items);G.run=s.run||1;}
+  newRun();
+});
+$('shopClose').addEventListener('click',()=>{G.state='playing';$('shopScreen').classList.add('hide');});
+$('nextBtn').addEventListener('click',()=>{$('winScreen').classList.add('hide');newRun();});
+$('retryBtn').addEventListener('click',()=>{$('overScreen').classList.add('hide');newRun();});
+$('resumeBtn').addEventListener('click',()=>{G.state='playing';$('pauseScreen').classList.add('hide');});
+$('pauseRetryBtn').addEventListener('click',()=>newRun());
+updateHUD();
+</script>
+</body>
+</html>
